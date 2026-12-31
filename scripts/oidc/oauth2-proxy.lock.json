@@ -1,0 +1,21 @@
+{
+  "version": "7.15.6",
+  "sourceCommit": "ea755ac07aa200acc22e02f95d25b91de6c9fe20",
+  "artifacts": {
+    "darwin-arm64": {
+      "archiveUrl": "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/v7.15.6/oauth2-proxy-v7.15.6.darwin-arm64.tar.gz",
+      "archiveSha256": "e41acbcd4a3f6bc4b50a1b0d25ff3c63074675ee24e60c68cfede20805aa7f17",
+      "executableSha256": "813e6cfe1b3b0cc39c2a1399e461f93112a34cdb985493b104db9f65e5f4c92e"
+    },
+    "linux-amd64": {
+      "archiveUrl": "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/v7.15.6/oauth2-proxy-v7.15.6.linux-amd64.tar.gz",
+      "archiveSha256": "91b3e86d9c2de679a516e6696704e3fd1acf67e8b8f7be77b618f086f72fb1f0",
+      "executableSha256": "cbaad42f283a1f729ced94b39f7c453039c3aa8d20c9a44c6ff67a4f02072fb2"
+    },
+    "linux-arm64": {
+      "archiveUrl": "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/v7.15.6/oauth2-proxy-v7.15.6.linux-arm64.tar.gz",
+      "archiveSha256": "3593e50daa517eaa8f8d0966b95786a61a4cdf491694dc9091b8cd32daa85d56",
+      "executableSha256": "b02786f0b16abdc99a399099c2b186de816c5578d8c1bff99a5555ae26a9a7d2"
+    }
+  }
+}

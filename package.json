@@ -1,0 +1,49 @@
+{
+  "name": "bansho",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": "26.13.1"
+  },
+  "scripts": {
+    "dev": "npm run build -w @bansho/frontend && node scripts/dev.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint --type-aware backend frontend scripts *.config.ts",
+    "typegen": "wrangler types backend/src/worker-configuration.d.ts",
+    "typecheck": "npm run typegen && tsc --noEmit && npm run typecheck --workspaces",
+    "test": "npm test --workspaces && npm run test:operations",
+    "build": "npm run build -w @bansho/frontend && npm run build -w @bansho/backend",
+    "docs:check": "node scripts/check-doc-links.mjs",
+    "admin:create": "tsx backend/src/adapter/inbound/cli/admin-create.ts",
+    "db:migrate:local": "wrangler d1 migrations apply bansho-local --local",
+    "cloudflare:d1": "node scripts/cloudflare-d1.mjs",
+    "test:operations": "node --test scripts/tests/*.test.mjs",
+    "cloudflare:worker": "node scripts/cloudflare-worker.mjs",
+    "cloudflare:recovery": "node scripts/cloudflare-recovery.mjs",
+    "cloudflare:measurement": "node scripts/cloudflare-measurement.mjs",
+    "test:nginx-auth": "node scripts/nginx/probe.mjs",
+    "test:oidc-rp-retry": "node scripts/oidc/retry-probe.mjs",
+    "oidc:rp": "node scripts/oidc/rp.mjs",
+    "test:oidc-rp": "node --import tsx scripts/oidc/integration-probe.mjs",
+    "nginx:prepare": "node scripts/nginx/prepare.mjs",
+    "test:nginx-integration": "node --import tsx scripts/nginx/integration-probe.mjs",
+    "test:nginx-logout-ui": "node --import tsx scripts/nginx/logout-ui-probe.mjs",
+    "test:nginx-logout": "node --import tsx scripts/nginx/logout-probe.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@types/node": "26.6.12",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "tsx": "4.23.18",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}

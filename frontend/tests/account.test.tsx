@@ -1,0 +1,97 @@
+import { expect, it, vi, afterEach } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { AccountPage } from "../src/features/account/AccountPage";
+import { readInitialPage } from "../src/bootstrap";
+afterEach(cleanup);
+it("shows only this account, without admin actions or tabs", () => {
+  const initial = {
+    page: "account",
+    section: "home" as const,
+    version: "1",
+    csrfToken: "A".repeat(43),
+    operationId: "11111111-1111-4111-8111-111111111111",
+    logoutToken: "A".repeat(43),
+    userId: "sample",
+    displayName: "山田 花子",
+  };
+  expect(readInitialPage(initial)).toEqual(initial);
+  expect(readInitialPage({ ...initial, userId: "" })).toBeUndefined();
+  const reload = vi.fn();
+  render(<AccountPage initial={initial} reload={reload} />);
+  expect(screen.getByText(initial.displayName)).toBeTruthy();
+  expect(screen.queryByText("管理コンソール")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: /プロフィール/u }).getAttribute("href"),
+  ).toBe("/account/profile");
+  fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+it("keeps the ID read only and reports invalid names before submitting", () => {
+  render(
+    <AccountPage
+      initial={{
+        section: "profile",
+        userId: "sample",
+        displayName: "例",
+        version: "1",
+        csrfToken: "A".repeat(43),
+        operationId: "11111111-1111-4111-8111-111111111111",
+        logoutToken: "A".repeat(43),
+      }}
+      reload={vi.fn()}
+    />,
+  );
+  expect(screen.getByLabelText("ユーザーID").hasAttribute("readonly")).toBe(
+    true,
+  );
+  fireEvent.change(screen.getByLabelText("表示名"), { target: { value: " " } });
+  fireEvent.click(screen.getByText("保存"));
+  expect(screen.getByText("表示名を確認してください。")).toBeTruthy();
+});
+it("requires matching new passwords before submitting", () => {
+  render(
+    <AccountPage
+      initial={{
+        section: "password",
+        userId: "sample",
+        displayName: "例",
+        version: "1",
+        csrfToken: "A".repeat(43),
+        operationId: "11111111-1111-4111-8111-111111111111",
+        logoutToken: "A".repeat(43),
+      }}
+      reload={vi.fn()}
+    />,
+  );
+  for (const label of ["現在のパスワード", "新しいパスワード"]) {
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value: "fictional-example-value" },
+    });
+  }
+  fireEvent.click(screen.getByText("パスワードを変更"));
+  expect(screen.getByText("新しいパスワードが一致しません。")).toBeTruthy();
+});
+
+it("does not accept an unconfirmed response as a logout receipt", async () => {
+  const { submit } = await import("../src/features/account/api");
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ kind: "unknown" }))
+    .mockResolvedValueOnce(Response.json({ kind: "ended" }));
+  vi.stubGlobal("fetch", request);
+  try {
+    const signal = new AbortController().signal;
+    expect(await submit("/account/logout", {}, signal)).toEqual({
+      kind: "uncertain",
+    });
+    expect(await submit("/account/logout/status", {}, signal)).toEqual({
+      kind: "ended",
+    });
+    expect(request.mock.calls.map((call) => call[0])).toEqual([
+      "/account/logout",
+      "/account/logout/status",
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
