@@ -1,3 +1,4 @@
+import resetMigration from "../migrations/0024_password_reset.sql?raw";
 import sharedMigration from "../migrations/0020_browser_login.sql?raw";
 import rpMigration from "../migrations/0021_rp_session.sql?raw";
 const browserMigration = sharedMigration + rpMigration;
@@ -19,6 +20,7 @@ import actionMigration from "../migrations/0003_admin_action_token.sql?raw";
 import clearSql from "../../scripts/cloudflare/recovery.sql?raw";
 import probeSql from "../../scripts/cloudflare/recovery-probe.sql?raw";
 const TABLES = [
+  "password_reset",
   "standard_logout_request",
   "admin_logout_decision",
   "admin_logout_operation",
@@ -70,12 +72,16 @@ beforeEach(async () => {
     loginReasonMigration +
     logoutMigration +
     adminLogoutMigration +
-    standardLogoutMigration
+    standardLogoutMigration +
+    resetMigration
   )
     .split(";")
     .filter((sql) => sql.trim())) {
     await env.DB.prepare(sql).run();
   }
+  await env.DB.prepare(
+    "INSERT INTO password_reset(token_hash,source,created_ms,expires_ms,confirmed) VALUES ('fixture-reset','fixture-ip',0,300000,1)",
+  ).run();
   await env.DB.prepare(
     "INSERT INTO standard_logout_request VALUES ('fixture-stage','fixture-hash','fixture-sealed',0,600000)",
   ).run();

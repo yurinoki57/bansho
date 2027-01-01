@@ -202,6 +202,11 @@ export function UserLoginPage({
               </Button>
             </form>
           )}
+          {form && phase !== "submitting" && (
+            <nav className="reset-links">
+              <a href="/password-reset">パスワードを忘れた方</a>
+            </nav>
+          )}
         </div>
       </section>
     </main>

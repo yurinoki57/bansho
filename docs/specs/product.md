@@ -92,6 +92,7 @@ flowchart LR
 ## アカウント管理
 
 一般ユーザーは自分の[メールアドレスを登録][email]し、受信したコードで所有を確認できる。
+確認済みのメールアドレスを持つ一般ユーザーは、[パスワードを再設定][reset]できる。
 
 一般ユーザー本人向けの[アカウント管理][account]は /account から開く。アプリの認可要求から開始するログインと入口を分け、同じ一般ログインを使う。初期版の対象外事項は当該版の範囲を示す。
 
@@ -112,3 +113,5 @@ flowchart LR
 [connected-apps]: ./connected-apps.md
 <!-- /links -->
 [email]: ./email.md
+
+[reset]: ./password-reset.md

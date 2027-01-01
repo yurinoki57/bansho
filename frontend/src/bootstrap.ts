@@ -16,6 +16,7 @@ const displayName = z
   .max(200)
   .refine((value) => !/[\p{Cc}\p{Cs}]/u.test(value));
 const page = z.discriminatedUnion("page", [
+  z.strictObject({ page: z.literal("password-reset"), csrfToken: token }),
   z.strictObject({
     page: z.literal("account"),
     operationId: z.uuidv4(),

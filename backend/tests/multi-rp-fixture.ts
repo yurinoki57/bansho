@@ -1,3 +1,4 @@
+import resetMigration from "../migrations/0024_password_reset.sql?raw";
 import emailMigration from "../migrations/0023_email.sql?raw";
 import accessMigration from "../migrations/0017_app_access.sql?raw";
 import appMigration from "../migrations/0019_app_authorization.sql?raw";
@@ -88,7 +89,11 @@ async function setup(
   b: Actor;
   c: Actor;
   keys: Awaited<ReturnType<typeof generateKeyPair>>;
-  send: (path: string, init?: RequestInit) => Promise<Response>;
+  send: (
+    path: string,
+    init?: RequestInit,
+    ctx?: ExecutionContext,
+  ) => Promise<Response>;
   loginAndContinue: (
     actor: Actor,
     previous?: string,
@@ -104,6 +109,7 @@ async function setup(
   logout: (grant: Grant, token: string, other: Actor) => Promise<void>;
 }> {
   for (const table of [
+    "password_reset",
     "pending_email",
     "verified_email",
     "email_dispatch",
@@ -158,6 +164,7 @@ async function setup(
     accessMigration,
     grantMigration,
     emailMigration,
+    resetMigration,
   ]
     .join("\n")
     .split(";")
@@ -234,8 +241,12 @@ async function setup(
       previousPublicJwks: [],
     }),
   };
-  const send = (path: string, init?: RequestInit): Promise<Response> =>
-    worker.fetch(new Request(new URL(path, origin), init), bindings);
+  const send = (
+    path: string,
+    init?: RequestInit,
+    ctx?: ExecutionContext,
+  ): Promise<Response> =>
+    worker.fetch(new Request(new URL(path, origin), init), bindings, ctx);
   const post = (
     path: string,
     headers: Record<string, string>,

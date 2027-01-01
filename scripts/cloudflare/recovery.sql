@@ -1,3 +1,4 @@
+DELETE FROM password_reset;
 DELETE FROM standard_logout_request;
 DELETE FROM admin_logout_decision;
 DELETE FROM admin_logout_operation;

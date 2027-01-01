@@ -39,7 +39,7 @@ node /path/to/bansho/node_modules/wrangler/bin/wrangler.js d1 time-travel restor
 
 ## 全認証状態を無効化する
 
-復旧後も入口とcronを止めたまま、固定の5表だけを削除します。admin_accountとmigration台帳は削除・再作成しません。復旧前のCookieを残したブラウザーを検証に使い、再開後に拒否されることを確認します。
+復旧後も入口とcronを止めたまま、固定の復旧SQLに列挙した認証状態を削除します。パスワード再設定中のコードと変更権限も無効にし、確認済みメールアドレスは保持します。admin_accountとmigration台帳は削除・再作成しません。復旧前のCookieを残したブラウザーを検証に使い、再開後に拒否されることを確認します。
 
 ```sh
 node /path/to/bansho/scripts/cloudflare-recovery.mjs clear-auth-state --config /private/path/verification-closed.json --expect-version STOPPED_VERSION_ID --output /private/path/recovery-result.json --writers-stopped

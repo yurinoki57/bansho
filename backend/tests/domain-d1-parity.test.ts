@@ -1,3 +1,4 @@
+import resetMigration from "../migrations/0024_password_reset.sql?raw";
 import emailMigration from "../migrations/0023_email.sql?raw";
 import individualMigration from "../migrations/0018_individual_logout.sql?raw";
 import standardLogoutMigration from "../migrations/0013_standard_logout_request.sql?raw";
@@ -11,7 +12,8 @@ import userMigration from "../migrations/0004_general_user.sql?raw";
 import sessionSchema from "../migrations/0006_general_session.sql?raw";
 import sharedMigration from "../migrations/0020_browser_login.sql?raw";
 import rpMigration from "../migrations/0021_rp_session.sql?raw";
-const browserMigration = sharedMigration + rpMigration + emailMigration;
+const browserMigration =
+  sharedMigration + rpMigration + emailMigration + resetMigration;
 const generalSessionMigration = sessionSchema + browserMigration;
 import { beforeEach, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
@@ -82,6 +84,7 @@ beforeEach(async () => {
 
     "general_session",
     "rp_session",
+    "password_reset",
     "pending_email",
     "verified_email",
     "email_dispatch",

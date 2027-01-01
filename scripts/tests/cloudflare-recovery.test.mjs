@@ -18,6 +18,7 @@ const config = {
 };
 const versionId = "22222222-2222-4222-8222-222222222222";
 const TABLES = [
+  "password_reset",
   "standard_logout_request",
   "admin_logout_decision",
   "admin_logout_operation",
@@ -80,6 +81,7 @@ async function fixture({
       "0021_rp_session.sql",
       "0022_app_registry.sql",
       "0023_email.sql",
+      "0024_password_reset.sql",
     ]) {
       database.exec(
         await readFile(resolve(ROOT, "backend/migrations", name), "utf8"),
@@ -142,6 +144,7 @@ async function fixture({
         { name: "0021_rp_session.sql" },
         { name: "0022_app_registry.sql" },
         { name: "0023_email.sql" },
+        { name: "0024_password_reset.sql" },
       ];
     } else if (sql.includes("SELECT type, name, sql")) {
       rows = schema;

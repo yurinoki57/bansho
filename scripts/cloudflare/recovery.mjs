@@ -6,6 +6,7 @@ import { inspect, query } from "./d1.mjs";
 import { readWorker, verifyWorker } from "./worker.mjs";
 
 const TABLES = [
+  "password_reset",
   "standard_logout_request",
   "admin_logout_decision",
   "admin_logout_operation",

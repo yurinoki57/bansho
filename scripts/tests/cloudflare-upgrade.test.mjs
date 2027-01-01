@@ -103,10 +103,10 @@ test("stopped two-migration database upgrades without reading or replacing crede
   try {
     const baseline = await prepareUpgrade(config, f.run, f.get, options);
     assert.equal(baseline.applied, 2);
-    assert.equal(baseline.pending, 21);
+    assert.equal(baseline.pending, 22);
     assert.equal(baseline.bookmark, "fictional-bookmark");
     const result = await applyUpgrade(config, f.run, f.get, baseline, options);
-    assert.equal(result.applied, 23);
+    assert.equal(result.applied, 24);
     assert.equal(result.accountPreserved, true);
     assert.equal(result.entryEnabled, false);
     assert.equal(
@@ -274,12 +274,12 @@ test("upgrades the stopped asset OP from 13 migrations only with the complete ex
     });
     await assert.rejects(() => prepareUpgrade(config, f.run, f.get, options));
     const baseline = await prepareUpgrade(config, f.run, f.get, asset);
-    assert.equal(baseline.pending, 10);
+    assert.equal(baseline.pending, 11);
     await assert.rejects(() =>
       applyUpgrade(config, f.run, f.get, baseline, options),
     );
     const result = await applyUpgrade(config, f.run, f.get, baseline, asset);
-    assert.equal(result.applied, 23);
+    assert.equal(result.applied, 24);
     assert.equal(result.entryEnabled, false);
     assert.equal(result.accountPreserved, true);
   } finally {
@@ -317,19 +317,48 @@ test("0019 invalidates old general sessions but preserves grants and admin sessi
     f.database.close();
   }
 });
-test("upgrade from registry schema only adds empty email tables", async () => {
+test("upgrade from registry schema adds empty email and reset tables", async () => {
   const f = await fixture(22);
   try {
     const baseline = await prepareUpgrade(config, f.run, f.get, options);
-    assert.equal(baseline.pending, 1);
+    assert.equal(baseline.pending, 2);
     const result = await applyUpgrade(config, f.run, f.get, baseline, options);
     assert.equal(result.accountPreserved, true);
-    for (const name of ["verified_email", "pending_email", "email_dispatch"]) {
+    for (const name of [
+      "verified_email",
+      "pending_email",
+      "email_dispatch",
+      "password_reset",
+    ]) {
       assert.equal(
         f.database.prepare("SELECT count(*) AS n FROM " + name).get().n,
         0,
       );
     }
+  } finally {
+    f.database.close();
+  }
+});
+
+test("0024 preserves verified addresses and adds an empty reset table", async () => {
+  const f = await fixture(23);
+  try {
+    f.database.exec(
+      "INSERT INTO general_user VALUES ('11111111-1111-4111-8111-111111111111','fixture-user','fixture','{}',1,0,0); INSERT INTO verified_email VALUES ('11111111-1111-4111-8111-111111111111','fixture@example.test',123);",
+    );
+    const baseline = await prepareUpgrade(config, f.run, f.get, options);
+    assert.equal(baseline.pending, 1);
+    const result = await applyUpgrade(config, f.run, f.get, baseline, options);
+    assert.equal(result.applied, 24);
+    assert.equal(result.accountPreserved, true);
+    assert.equal(
+      f.database.prepare("SELECT address FROM verified_email").get().address,
+      "fixture@example.test",
+    );
+    assert.equal(
+      f.database.prepare("SELECT count(*) AS n FROM password_reset").get().n,
+      0,
+    );
   } finally {
     f.database.close();
   }
