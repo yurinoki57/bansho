@@ -79,6 +79,7 @@ async function fixture({
       "0020_browser_login.sql",
       "0021_rp_session.sql",
       "0022_app_registry.sql",
+      "0023_email.sql",
     ]) {
       database.exec(
         await readFile(resolve(ROOT, "backend/migrations", name), "utf8"),
@@ -140,6 +141,7 @@ async function fixture({
         { name: "0020_browser_login.sql" },
         { name: "0021_rp_session.sql" },
         { name: "0022_app_registry.sql" },
+        { name: "0023_email.sql" },
       ];
     } else if (sql.includes("SELECT type, name, sql")) {
       rows = schema;

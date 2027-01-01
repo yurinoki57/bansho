@@ -97,7 +97,7 @@ export function verifyWorker(
   config,
   state,
   exact = false,
-  { oidcEnabled = false, logoutEnabled = false } = {},
+  { oidcEnabled = false, logoutEnabled = false, emailEnabled = false } = {},
 ) {
   const bindings = state?.version?.resources?.bindings;
   const runtime = state?.version?.resources?.script_runtime;
@@ -133,6 +133,16 @@ export function verifyWorker(
   }
   if (logoutEnabled) {
     expected.push(["OIDC_LOGOUT_ENABLED", "plain_text", "text", "true"]);
+  }
+  if (emailEnabled) {
+    if (!oidcEnabled) {
+      throw new Error("OIDC required for email");
+    }
+    expected.push(
+      ["EMAIL_FROM", "secret_text"],
+      ["EMAIL_CODE_KEY", "secret_text"],
+      ["RESEND_API_KEY", "secret_text"],
+    );
   }
   if (bindings.some((item) => item?.name === "PASSWORD_HASH_PROFILE")) {
     expected.push([
@@ -207,6 +217,7 @@ export async function deployWorker(
     request = fetch,
     oidcEnabled = false,
     logoutEnabled = false,
+    emailEnabled = false,
     restoreLegacy = false,
     secretsFile,
   },
@@ -259,6 +270,11 @@ export async function deployWorker(
     verifyWorker(config, before, false, {
       oidcEnabled: oidcEnabled && existingOidc,
       logoutEnabled: hadLogout,
+      emailEnabled:
+        emailEnabled &&
+        before.version.resources.bindings.some(
+          (item) => item.name === "EMAIL_CODE_KEY",
+        ),
     });
     if (before.versionId !== expectedVersion) {
       throw new Error("稼働版が期待値から変化しています。");
@@ -275,7 +291,11 @@ export async function deployWorker(
       ...(secretsFile ? ["--secrets-file", secretsFile] : []),
     ]);
     const after = await readWorker(config, get);
-    verifyWorker(config, after, true, { oidcEnabled, logoutEnabled });
+    verifyWorker(config, after, true, {
+      oidcEnabled,
+      logoutEnabled,
+      emailEnabled,
+    });
     if (
       after.version?.annotations?.["workers/message"] !==
         `bansho:${commit}:${config.mode}` ||

@@ -234,3 +234,24 @@ test("accepts legacy standard versions but rejects every explicit nonstandard cl
     }
   }
 });
+test("email requires all three secret bindings and explicit opt-in", () => {
+  const current = state();
+  const bindings = current.version.resources.bindings;
+  bindings.push(
+    { name: "OIDC_ENABLED", type: "plain_text", text: "true" },
+    ...[
+      "OIDC_SIGNING_KEYS",
+      "OIDC_CONFIG",
+      "EMAIL_FROM",
+      "EMAIL_CODE_KEY",
+      "RESEND_API_KEY",
+    ].map((name) => ({ name, type: "secret_text" })),
+  );
+  assert.throws(() =>
+    verifyWorker(config, current, true, { oidcEnabled: true }),
+  );
+  const features = { oidcEnabled: true, emailEnabled: true };
+  assert.doesNotThrow(() => verifyWorker(config, current, true, features));
+  bindings.pop();
+  assert.throws(() => verifyWorker(config, current, true, features));
+});

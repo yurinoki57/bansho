@@ -1,5 +1,8 @@
 import { createManagedApps } from "./di/managed-apps";
 import { adminApps } from "./adapter/inbound/http/admin-apps";
+import { createEmail } from "./di/email";
+import { postSendEmail } from "./adapter/inbound/http/account/send-email";
+import { postVerifyEmail } from "./adapter/inbound/http/account/verify-email";
 import { createAccountLogout } from "./di/account";
 import { postAccountLogout } from "./adapter/inbound/http/account/logout";
 import { getAccount } from "./adapter/inbound/http/account/get";
@@ -101,6 +104,9 @@ interface RuntimeEnv extends Omit<
   readonly OIDC_ENABLED?: string;
   readonly OIDC_LOGOUT_ENABLED?: string;
   readonly OIDC_CONFIG?: string;
+  readonly EMAIL_FROM?: string;
+  readonly RESEND_API_KEY?: string;
+  readonly EMAIL_CODE_KEY?: string;
   readonly OIDC_SIGNING_KEYS?: string;
 }
 const app = new Hono<{
@@ -358,6 +364,23 @@ app.all("/oidc/jwks", (context) =>
 );
 app.all("/account", (c) =>
   getAccount(c.req.raw, c.env.PUBLIC_ORIGIN, createOpenAccount(c.env.DB)),
+);
+app.all("/account/email", (c) =>
+  getAccount(c.req.raw, c.env.PUBLIC_ORIGIN, createOpenAccount(c.env.DB)),
+);
+app.all("/account/email/send", (c) =>
+  postSendEmail(
+    c.req.raw,
+    c.env.PUBLIC_ORIGIN,
+    createEmail(c.env, c.get("passwordHashProfile"))?.send,
+  ),
+);
+app.all("/account/email/verify", (c) =>
+  postVerifyEmail(
+    c.req.raw,
+    c.env.PUBLIC_ORIGIN,
+    createEmail(c.env, c.get("passwordHashProfile"))?.verify,
+  ),
 );
 app.all("/account/profile", (c) =>
   c.req.method === "GET"

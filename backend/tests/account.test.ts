@@ -1,9 +1,9 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { setup, origin, required } from "./multi-rp-fixture";
 type Setup = Awaited<ReturnType<typeof setup>>;
 async function fixture(): Promise<
-  Pick<Setup, "a" | "b" | "send"> & {
+  Pick<Setup, "bindings" | "a" | "b" | "send"> & {
     get: (cookie?: string) => Promise<Response>;
     login: (
       data?: unknown,
@@ -20,7 +20,7 @@ async function fixture(): Promise<
     cookie: string;
   }
 > {
-  const { send, a, b } = await setup();
+  const { send, a, b, bindings } = await setup();
   const get = (cookie = ""): Promise<Response> =>
     send("/account", { headers: { cookie } });
   const initial = await get();
@@ -48,7 +48,7 @@ async function fixture(): Promise<
       },
       body: JSON.stringify(data),
     });
-  return { a, b, send, get, login, input, cookie };
+  return { a, b, bindings, send, get, login, input, cookie };
 }
 it("binds direct login to this browser, issues a shared login once and never starts OIDC", async () => {
   const { a, b, get, login, input, cookie } = await fixture();
@@ -303,4 +303,134 @@ it("logs out two relying parties in this browser only and checks the receipt wit
   expect((await start(b, first.session)).headers.get("Location")).toMatch(
     /^\/login\?request=/u,
   );
+});
+
+async function emailAccount(): Promise<{
+  request: (password?: string, csrfToken?: string) => Promise<Response>;
+  confirm: (id: string, code: string) => Promise<Response>;
+  configure: () => void;
+  identify: () => Promise<string>;
+  page: () => Promise<string>;
+  address: string;
+}> {
+  const { login, send, input, bindings } = await fixture();
+  const cookie = required(
+    (await login()).headers.get("Set-Cookie")?.split(";")[0],
+  );
+  const page = async (): Promise<string> =>
+    (await send("/account/email", { headers: { cookie } })).text();
+  const html = await page();
+  const proof = {
+    version: Number(required(/data-version="([^"]+)"/u.exec(html)?.[1])),
+    csrfToken: required(/data-csrf-token="([^"]+)"/u.exec(html)?.[1]),
+  };
+  const address = "inbox@example.test";
+  const request = (
+    password = input.password,
+    csrfToken = proof.csrfToken,
+  ): Promise<Response> =>
+    login(
+      { ...proof, csrfToken, address, currentPassword: password },
+      origin,
+      "/account/email/send",
+      cookie,
+    );
+  const confirm = (requestId: string, code: string): Promise<Response> =>
+    login(
+      { ...proof, requestId, code },
+      origin,
+      "/account/email/verify",
+      cookie,
+    );
+  const configure = (): void => {
+    Object.assign(bindings, {
+      EMAIL_FROM: "sender@example.test",
+      RESEND_API_KEY: "re_" + crypto.randomUUID(),
+      EMAIL_CODE_KEY: crypto.randomUUID().replaceAll("-", "").repeat(2),
+    });
+  };
+  const identify = async (): Promise<string> =>
+    required(/data-email-request="([^"]+)"/u.exec(await page())?.[1]);
+  return { request, confirm, configure, identify, page, address };
+}
+it("requires password, CSRF and the latest one-time email code, even across concurrent submissions", async () => {
+  const { request, confirm, configure, identify, page, address } =
+    await emailAccount();
+  expect((await request()).status).toBe(503);
+  configure();
+  let code = "";
+  const mail = vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+    expect(url).toBe("https://api.resend.com/emails");
+    code = required(
+      /確認コードは ([0-9]{8})/u.exec(
+        typeof init?.body === "string" ? init.body : "",
+      )?.[1],
+    );
+    return Promise.resolve(Response.json({ id: crypto.randomUUID() }));
+  });
+  try {
+    expect((await request(undefined, "invalid")).status).toBe(403);
+    expect((await request("invalid-password-here")).status).toBe(401);
+    expect(mail).not.toHaveBeenCalled();
+    expect((await request()).status).toBe(200);
+    const first = await identify(),
+      old = code;
+    expect((await request()).status).toBe(429);
+    await env.DB.prepare(
+      "UPDATE email_dispatch SET sent_ms=sent_ms-61000",
+    ).run();
+    expect((await request()).status).toBe(200);
+    const id = await identify();
+    expect((await confirm(first, old)).status).toBe(410);
+    expect(
+      (await confirm(id, code === "00000000" ? "11111111" : "00000000")).status,
+    ).toBe(400);
+    expect(
+      await env.DB.prepare("SELECT * FROM verified_email").first(),
+    ).toBeNull();
+    const results = await Promise.all([confirm(id, code), confirm(id, code)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 410]);
+    expect((await confirm(id, code)).status).toBe(410);
+    expect(await page()).toContain('data-email="' + address + '"');
+    expect((await request()).status).toBe(409);
+    expect(mail).toHaveBeenCalledTimes(2);
+  } finally {
+    mail.mockRestore();
+  }
+});
+it("rejects expired and exhausted challenges and preserves pending state on ambiguous delivery only", async () => {
+  const { request, confirm, configure, identify } = await emailAccount();
+  configure();
+  const mail = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response(null, { status: 403 }))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(Response.json({ id: crypto.randomUUID() }));
+  try {
+    expect((await request()).status).toBe(502);
+    expect(
+      await env.DB.prepare("SELECT * FROM pending_email").first(),
+    ).toBeNull();
+    await env.DB.prepare(
+      "UPDATE email_dispatch SET sent_ms=sent_ms-61000",
+    ).run();
+    expect((await request()).status).toBe(503);
+    const old = await identify();
+    await env.DB.prepare("UPDATE pending_email SET expires_ms=0").run();
+    expect((await confirm(old, "12345678")).status).toBe(410);
+    await env.DB.prepare(
+      "UPDATE email_dispatch SET sent_ms=sent_ms-61000",
+    ).run();
+    expect((await request()).status).toBe(200);
+    const id = await identify();
+    await env.DB.prepare("UPDATE pending_email SET proof='invalid'").run();
+    for (let i = 1; i <= 5; i++) {
+      expect((await confirm(id, "12345678")).status).toBe(i === 5 ? 410 : 400);
+    }
+    expect(
+      await env.DB.prepare("SELECT * FROM verified_email").first(),
+    ).toBeNull();
+  } finally {
+    mail.mockRestore();
+  }
 });

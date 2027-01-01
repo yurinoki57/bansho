@@ -76,6 +76,7 @@ export async function readyRun(onDeploy) {
       "0020_browser_login.sql",
       "0021_rp_session.sql",
       "0022_app_registry.sql",
+      "0023_email.sql",
     ]) {
       const sql = await readFile(
         resolve(ROOT, "backend/migrations", file),
@@ -142,6 +143,7 @@ export async function readyRun(onDeploy) {
               { name: "0020_browser_login.sql" },
               { name: "0021_rp_session.sql" },
               { name: "0022_app_registry.sql" },
+              { name: "0023_email.sql" },
             ]
           : sql.includes("COUNT(*)")
             ? [{ count: 1 }]

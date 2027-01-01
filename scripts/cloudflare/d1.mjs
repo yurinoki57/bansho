@@ -26,6 +26,7 @@ const MIGRATIONS = [
   "0020_browser_login.sql",
   "0021_rp_session.sql",
   "0022_app_registry.sql",
+  "0023_email.sql",
 ];
 
 function parseJson(output) {

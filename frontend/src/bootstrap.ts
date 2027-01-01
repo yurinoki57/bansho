@@ -20,7 +20,18 @@ const page = z.discriminatedUnion("page", [
     page: z.literal("account"),
     operationId: z.uuidv4(),
     logoutToken: token,
-    section: z.enum(["home", "profile", "security", "password"]),
+    emailStatus: z.enum(["verified", "pending", "empty"]).optional(),
+    email: z
+      .union([
+        z.literal(""),
+        z
+          .string()
+          .max(254)
+          .regex(/^[a-zA-Z0-9_+.%'-]+@[a-zA-Z0-9.-]+$/u),
+      ])
+      .optional(),
+    emailRequest: z.union([z.literal(""), z.uuidv4()]).optional(),
+    section: z.enum(["email", "home", "profile", "security", "password"]),
     version: z
       .string()
       .regex(/^[1-9][0-9]*$/u)

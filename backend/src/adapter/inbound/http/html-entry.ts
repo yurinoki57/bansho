@@ -3,11 +3,14 @@ export type HtmlEntry =
       readonly page: "account";
       readonly operationId: string;
       readonly logoutToken: string;
-      readonly section: "home" | "profile" | "security" | "password";
+      readonly section: "email" | "home" | "profile" | "security" | "password";
       readonly version: string;
       readonly csrfToken: string;
       readonly userId: string;
       readonly displayName: string;
+      readonly emailStatus: "verified" | "pending" | "empty";
+      readonly email: string;
+      readonly emailRequest: string;
     }
   | {
       readonly page: "account-login";

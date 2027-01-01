@@ -1,8 +1,9 @@
+import emailMigration from "../migrations/0023_email.sql?raw";
 import accessMigration from "../migrations/0017_app_access.sql?raw";
 import appMigration from "../migrations/0019_app_authorization.sql?raw";
 import sharedMigration from "../migrations/0020_browser_login.sql?raw";
 import rpMigration from "../migrations/0021_rp_session.sql?raw";
-const browserMigration = sharedMigration + rpMigration;
+const browserMigration = sharedMigration + rpMigration + emailMigration;
 const grantMigration = appMigration + browserMigration;
 import individualMigration from "../migrations/0018_individual_logout.sql?raw";
 import accessBindingMigration from "../migrations/0015_oidc_access_binding.sql?raw";
@@ -122,6 +123,9 @@ beforeEach(async () => {
     "general_login_limit",
     "general_session",
     "rp_session",
+    "pending_email",
+    "verified_email",
+    "email_dispatch",
     "browser_login",
     "admin_user_mutation_decision",
     "admin_action_token",

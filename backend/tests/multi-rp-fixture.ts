@@ -1,3 +1,4 @@
+import emailMigration from "../migrations/0023_email.sql?raw";
 import accessMigration from "../migrations/0017_app_access.sql?raw";
 import appMigration from "../migrations/0019_app_authorization.sql?raw";
 import sharedMigration from "../migrations/0020_browser_login.sql?raw";
@@ -103,6 +104,9 @@ async function setup(
   logout: (grant: Grant, token: string, other: Actor) => Promise<void>;
 }> {
   for (const table of [
+    "pending_email",
+    "verified_email",
+    "email_dispatch",
     "individual_logout_result",
     "standard_logout_request",
     "admin_logout_decision",
@@ -153,6 +157,7 @@ async function setup(
     migration16,
     accessMigration,
     grantMigration,
+    emailMigration,
   ]
     .join("\n")
     .split(";")

@@ -37,6 +37,7 @@ async function main() {
         "--access-confirmed",
         "--oidc-config",
         "--signing-keys",
+        "--email-config",
         "--rp-manifest",
         "--enable-logout",
         "--previous-oidc-config",
@@ -92,8 +93,11 @@ async function main() {
   ) {
     throw new Error("Mixed sources");
   }
+  if (options["--email-config"] && !managed) {
+    throw new Error("Managed apps required for email");
+  }
   const oidc = managed
-    ? await managedSecrets(options["--signing-keys"])
+    ? await managedSecrets(options["--signing-keys"], options["--email-config"])
     : await readOidcDeployment(
         config,
         options["--oidc-config"],
@@ -105,6 +109,7 @@ async function main() {
       );
   const features = {
     oidcEnabled: Boolean(oidc),
+    emailEnabled: Boolean(options["--email-config"]),
     logoutEnabled: options["--enable-logout"] === true,
   };
   const restoreLegacy = options["--restore-legacy-rp"] === true;
@@ -180,8 +185,17 @@ async function main() {
           config,
           process.env,
           async (run) => {
-            const schema = await inspect(config, run, managed);
-            if (schema.pending === 0) {
+            const closedMaintenance =
+              config.mode === "maintenance" && !config.entryEnabled;
+            const schema = await inspect(
+              config,
+              run,
+              managed && !closedMaintenance,
+            );
+            if (managed && schema.applied < 22) {
+              throw new Error("Managed registry required");
+            }
+            if (schema.pending === 0 || managed) {
               await verifyRegistry(
                 config,
                 run,

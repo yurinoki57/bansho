@@ -103,10 +103,10 @@ test("stopped two-migration database upgrades without reading or replacing crede
   try {
     const baseline = await prepareUpgrade(config, f.run, f.get, options);
     assert.equal(baseline.applied, 2);
-    assert.equal(baseline.pending, 20);
+    assert.equal(baseline.pending, 21);
     assert.equal(baseline.bookmark, "fictional-bookmark");
     const result = await applyUpgrade(config, f.run, f.get, baseline, options);
-    assert.equal(result.applied, 22);
+    assert.equal(result.applied, 23);
     assert.equal(result.accountPreserved, true);
     assert.equal(result.entryEnabled, false);
     assert.equal(
@@ -274,12 +274,12 @@ test("upgrades the stopped asset OP from 13 migrations only with the complete ex
     });
     await assert.rejects(() => prepareUpgrade(config, f.run, f.get, options));
     const baseline = await prepareUpgrade(config, f.run, f.get, asset);
-    assert.equal(baseline.pending, 9);
+    assert.equal(baseline.pending, 10);
     await assert.rejects(() =>
       applyUpgrade(config, f.run, f.get, baseline, options),
     );
     const result = await applyUpgrade(config, f.run, f.get, baseline, asset);
-    assert.equal(result.applied, 22);
+    assert.equal(result.applied, 23);
     assert.equal(result.entryEnabled, false);
     assert.equal(result.accountPreserved, true);
   } finally {
@@ -313,6 +313,23 @@ test("0019 invalidates old general sessions but preserves grants and admin sessi
       db.prepare("SELECT grant_id FROM app_grant").get().grant_id,
       "33333333-3333-4333-8333-333333333333",
     );
+  } finally {
+    f.database.close();
+  }
+});
+test("upgrade from registry schema only adds empty email tables", async () => {
+  const f = await fixture(22);
+  try {
+    const baseline = await prepareUpgrade(config, f.run, f.get, options);
+    assert.equal(baseline.pending, 1);
+    const result = await applyUpgrade(config, f.run, f.get, baseline, options);
+    assert.equal(result.accountPreserved, true);
+    for (const name of ["verified_email", "pending_email", "email_dispatch"]) {
+      assert.equal(
+        f.database.prepare("SELECT count(*) AS n FROM " + name).get().n,
+        0,
+      );
+    }
   } finally {
     f.database.close();
   }

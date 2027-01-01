@@ -5,13 +5,17 @@ import { Message } from "../../shared/Message";
 import { PasswordChange } from "./PasswordChange";
 import { LogoutButton } from "./LogoutButton";
 import { Button } from "@fluentui/react-components";
+import { EmailRegistration } from "./EmailRegistration";
 import { Profile } from "./Profile";
 import { useAccount } from "./use-account";
 interface Props {
   readonly initial: {
     readonly userId: string;
     readonly displayName: string;
-    readonly section: "home" | "profile" | "security" | "password";
+    readonly emailStatus?: "verified" | "pending" | "empty" | undefined;
+    readonly email?: string | undefined;
+    readonly emailRequest?: string | undefined;
+    readonly section: "email" | "home" | "profile" | "security" | "password";
     readonly version: string;
     readonly csrfToken: string;
     readonly operationId: string;
@@ -130,13 +134,29 @@ export function AccountPage({ initial, reload }: Props): ReactElement {
           {
             {
               home: "アカウント情報",
+              email: "メールアドレス",
               profile: "プロフィール",
               security: "認証方法",
               password: "パスワードの変更",
             }[section]
           }
         </h1>
-        {result && ["conflict", "network", "unknown"].includes(result.kind) ? (
+        {section === "email" ? (
+          <EmailRegistration
+            address={initial.email ?? ""}
+            requestId={initial.emailRequest ?? ""}
+            busy={busy}
+            result={result?.kind}
+            submit={(path, data) => {
+              send(path, {
+                ...data,
+                csrfToken: initial.csrfToken,
+                version: Number(initial.version),
+              });
+            }}
+          />
+        ) : result &&
+          ["conflict", "network", "unknown"].includes(result.kind) ? (
           <>
             <Message intent="warning">
               {result.kind === "conflict"
@@ -230,6 +250,30 @@ export function AccountPage({ initial, reload }: Props): ReactElement {
                 </svg>
                 <span>
                   プロフィール<small>ユーザーIDの確認・表示名の変更</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </a>
+              <a href="/account/email">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 16 16"
+                  stroke="currentColor"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect x="1" y="3" width="14" height="10" rx="2" />
+                  <path d="m2 4 6 5 6-5" />
+                </svg>
+                <span>
+                  メールアドレス
+                  <small>
+                    {initial.emailStatus === "pending" && !saved
+                      ? "確認待ち"
+                      : initial.emailStatus === "verified"
+                        ? "確認済み"
+                        : "未登録"}
+                  </small>
                 </span>
                 <span aria-hidden="true">›</span>
               </a>
