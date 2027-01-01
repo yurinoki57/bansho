@@ -1,6 +1,6 @@
-# ログアウトの詳細契約
+# ログアウトの詳細仕様
 
-> 採用方式・数値・API・保存の契約と対象範囲の実装開始は本人了承済みです。実装済みの保証ではありません。[構成と選択理由][architecture]、[利用者向け仕様][spec]を参照します。
+> 採用方式・数値・API・保存の仕様と対象範囲の実装開始は本人了承済みです。実装済みの保証ではありません。[構成と選択理由][architecture]、[利用者向け仕様][spec]を参照します。
 
 ## 共通境界
 
@@ -12,7 +12,7 @@
 
 パスは/oidc/logoutです。[RP-Initiated Logout 1.0][standard]に従い、GET queryとPOST application/x-www-form-urlencodedの双方を受けます。ここへの到達だけでは親セッションを終了しません。要求を検証し、対象を確認する画面を準備します。実行は同一Originの画面用APIへ分けます。
 
-| パラメーター | 契約 |
+| パラメーター | 仕様 |
 | --- | --- |
 | id_token_hint | 任意。提供時は番所が発行したRS256署名、issuer・audience・claimsを検証。exp超過だけで一律拒否せず、現在または直近の対象セッションとの対応を調べる。別対象のhintで現在のログインを自動終了しない |
 | client_id | 任意。提供時は登録clientに一致。hintとの併記ではaudienceとの一致を必須とする |
@@ -26,7 +26,7 @@
 
 既知項目の重複・不正な符号化を拒否します。未知の拡張項目は総サイズ内で無視し、HTML・設定・終了対象へ渡しません。戻り先検証に失敗したらOP内のエラー案内だけとし、入力先へのエラー転送もしません。hintなし、対象不一致の場合は標準の明示確認を省略せず、不一致の対象を終了する選択肢は提供しません。
 
-今回の第1者RPはID TokenをURLへ載せず、client_id・固定post_logout_redirect_uri・stateでOPへ案内し、Cookieとサーバー側の準備対象を一致させる方式とします。一般の標準要求と第1者の操作証明を分け、標準endpoint自体に独自stateを必須としません。RP連携なしのOP単独終了は「OP終了」として扱い、RP終了まで確認済みとは表示しません。
+番所と連携する第1者RPはID TokenをURLへ載せず、client_id・固定post_logout_redirect_uri・stateでOPへ案内し、Cookieとサーバー側の準備対象を一致させる方式とします。一般の標準要求と第1者の操作証明を分け、標準endpoint自体に独自stateを必須としません。RP連携なしのOP単独終了は「OP終了」として扱い、RP終了まで確認済みとは表示しません。
 
 署名済みhintと親一般セッションを正確に関連付けるため、新規ID Tokenには標準のsid claim（親一般セッション内部ID）を追加します。既存のsidなしhintはsubだけで対象セッションを決めず、現在の一般Cookieに基づく明示確認へ限定します。直近の終了対象と鍵の照合期間は下記の結果保持期限内とし、それより古い／検証不能なhintは拒否します。ID Tokenの期限・鍵保持期間と合わせて受理範囲を検査し、古い鍵が無い場合に署名未確認で受理しません。
 
@@ -34,11 +34,11 @@
 
 OIDC_LOGOUT_ENABLEDはtrue/false、未指定falseです。OIDC自体の有効化・固定issuer・公開準備の成立を前提とします。OIDC_CONFIGへpostLogoutRedirectUrisを任意追加し、ログアウト有効時だけresourceOrigin内の正準HTTPS URIを1件以上（userinfo・query・fragmentなし、重複不可、独自の準備APIは先頭を選択） を要求します。旧設定のログイン動作は維持します。認可codeのredirectUriと用途を分けます。
 
-公開準備が整った場合だけDiscoveryへend_session_endpoint=issuer＋/oidc/logout、claims_supportedへsidを追加します。Front／Back-Channelの対応metadataは広告しません。標準機能表・登録検査・起動前metadata照合・配備設定生成の期待値を同じ変更で揃えます。設計案だけの段階では既存metadataや対応表の実装事実を変更しません。
+公開準備が整った場合だけDiscoveryへend_session_endpoint=issuer＋/oidc/logout、claims_supportedへsidを追加します。Front／Back-Channelの対応metadataは広告しません。標準機能表・登録検査・起動前metadata照合・デプロイ設定生成の期待値を同じ変更で揃えます。設計案だけの段階では既存metadataや対応表の実装事実を変更しません。
 
 ## 第1者RPの接続補助API
 
-以下は標準ログアウト仕様の一部とは呼ばない、固定RP/nginxの接続契約です。OPの固定TLS中継経路へ追加し、client_secret_basicを要求します。パス・methodを完全一致で許可し、再送・3xx追従をしません。ブラウザーからは呼びません。
+以下は標準ログアウト仕様の一部とは呼ばない、固定RP/nginxの接続仕様です。OPの固定TLS中継経路へ追加し、client_secret_basicを要求します。パス・methodを完全一致で許可し、再送・3xx追従をしません。ブラウザーからは呼びません。
 
 | 操作 | 入力と結果 |
 | --- | --- |
@@ -54,7 +54,7 @@ nginxは操作ごとの__Host-bansho_logout_<操作UUID>へ操作証明・公開
 
 ## 画面用APIと管理側
 
-| 操作 | 契約 |
+| 操作 | 仕様 |
 | --- | --- |
 | POST /api/user/logout | 操作ID・CSRF・指定時のstate。一般Cookieと準備対象を一致させ、対象親の削除とOP終了結果を同じbatchで確定。成功後だけ一般Cookie削除・固定RP戻り先を返す |
 | POST /api/user/logout/status | 操作ID・独立したOP側の操作Cookie・CSRF・指定時のstateで、同じ対象の結果を確認。未認証と操作結果不明を区別する |
@@ -95,7 +95,7 @@ RP callbackはstateと専用操作Cookieを照合し、OP statusをclient認証�
 
 その応答を返しただけではRP完了としません。新しい要求でRPのセッションCookie（本体・分割）の欠落とRP内部authの未認証を確認し、OP側も終了結果を再確認します。片方が確認不能なら完了画面を出しません。第三者Cookieのブロック等で操作Cookieが欠けた場合は対象を推測せず、正規入口からの再確認へ案内します。
 
-保留中のログインcallbackは、OPで親が終了済みならcode交換またはcallback後のオンライン確認で拒否し、旧RP Cookieを新たに中継しません。新しいログインと終了の同時進行は、操作Cookieのあるブラウザーで、結果照会からOP_ENDEDかつRP未確認と分かった場合だけstart/callbackを一時停止する契約とします。未実行の確認画面を開いただけでは新規ログインを止めません。期限超過時は旧対象の再終了をせず、現在の確認へ移ります。終了後の古いcookie値が残っても、既存の全保護要求でIntrospectionを行って拒否します。
+保留中のログインcallbackは、OPで親が終了済みならcode交換またはcallback後のオンライン確認で拒否し、旧RP Cookieを新たに中継しません。新しいログインと終了の同時進行は、操作Cookieのあるブラウザーで、結果照会からOP_ENDEDかつRP未確認と分かった場合だけstart/callbackを一時停止する仕様とします。未実行の確認画面を開いただけでは新規ログインを止めません。期限超過時は旧対象の再終了をせず、現在の確認へ移ります。終了後の古いcookie値が残っても、既存の全保護要求でIntrospectionを行って拒否します。
 
 ## 主要な検証の対応
 

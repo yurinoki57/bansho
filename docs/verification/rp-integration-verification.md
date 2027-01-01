@@ -20,10 +20,10 @@
 4. 新しいセッションで照会先の応答を一時的に503にする。保護画面・APIが503となり更新が保存されないこと、復旧後に再照会してから利用できることを確認する。障害の再現は隔離環境に限る。
 
 <!-- links -->
-[setup]: ../README.md
-[multi]: architecture/multi-rp-registration.md
-[session]: detail-specs/rp-session.md
-[registration]: architecture/rp-registration-migration.md
-[introspection]: ../backend/tests/oidc-introspection.test.ts
-[logout]: ../backend/tests/general-logout.test.ts
+[setup]: ../../README.md
+[multi]: ../architecture/multi-rp-registration.md
+[session]: ../detail-specs/rp-session.md
+[registration]: ../operations/rp-registration-migration.md
+[introspection]: ../../backend/tests/oidc-introspection.test.ts
+[logout]: ../../backend/tests/general-logout.test.ts
 <!-- /links -->

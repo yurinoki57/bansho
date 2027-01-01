@@ -1,6 +1,6 @@
 # nginx判定モジュールの検証
 
-[オンライン確認の契約][contract]を実行するnjsモジュールは[scripts/nginx/auth.mjs][module]です。OIDCのログイン開始・callback・code交換・RP Cookieはoauth2-proxyの責務です。
+[オンライン確認の仕様][contract]を実行するnjsモジュールは[scripts/nginx/auth.mjs][module]です。OIDCのログイン開始・callback・code交換・RP Cookieはoauth2-proxyの責務です。
 
 ## モジュールの接続条件
 
@@ -16,7 +16,7 @@ js_header_filter auth.beginResponse;
 js_body_filter auth.limitResponse buffer_type=buffer;
 ```
 
-接続/送信/読取りの各5秒、再送・キャッシュ無効、元のquery・本文・ブラウザーの認証ヘッダーを転送しない設定も必要です。判定経路だけの500→503変換と、アプリの`proxy_intercept_errors off`を組み合わせます。これらの配置を含む[隔離probe][probe]は固定応答の検証構成であり、実配備用のテンプレートではありません。
+接続/送信/読取りの各5秒、再送・キャッシュ無効、元のquery・本文・ブラウザーの認証ヘッダーを転送しない設定も必要です。判定経路だけの500→503変換と、アプリの`proxy_intercept_errors off`を組み合わせます。これらの配置を含む[隔離probe][probe]は固定応答の検証構成であり、実際のデプロイ用のテンプレートではありません。
 
 ## 再現
 
@@ -29,7 +29,7 @@ npm run test:operations
 npm run test:nginx-auth
 ```
 
-検証専用コンテナは非root・read-only・capabilityなしで起動し、公開ポートを127.0.0.1の動的ポートへ限定します。RP/OP/アプリの固定応答サーバーは同じコンテナ内のloopbackだけで待ち受けます。毎回生成した架空token・主体・Basic値を/private/tmp配下の私有ディレクトリへ保存し、終了時に作成したコンテナとディレクトリだけを削除します。実データ・既存の秘密設定を受け取りません。通常URLや本文のログは抑止します。
+検証専用コンテナは非root・read-only・capabilityなしで起動し、公開ポートを127.0.0.1の動的ポートへ限定します。RP/OP/アプリの固定応答サーバーは同じコンテナ内のloopbackだけで待ち受けます。毎回生成した架空token・主体・Basic値を/private/tmp配下の所有者だけがアクセスできるディレクトリへ保存し、終了時に作成したコンテナとディレクトリだけを削除します。実データ・既存の秘密設定を受け取りません。通常URLや本文のログは抑止します。
 
 実nginx 1.31.9・njs 1.0.2（`js_engine njs`）で、正常通過、RPの401/403/想定外成功、ヘッダー重複、active=false、期限切れ、主体/client/対象/scope不一致、型不正、重複/不正JSON、不正UTF-8、本文サイズ超過、HTML/redirect/503、5秒timeoutを確認します。更新本文を確認処理へ渡さずアプリへ維持すること、偽造ヘッダーを信頼しないこと、アプリの401/500を変換しないこと、internal経路の外部404、成功後の無効化も検証します。成功結果はケース数と対象版だけを出力します。
 
@@ -37,12 +37,12 @@ Nodeのoperationsテストでは、通信例外・scopeや型の境界・入力�
 
 ## 検証の限界と復旧
 
-このprobeは実oauth2-proxy、番所OP/D1、ブラウザーのSecure Cookie、TLS/Accessの接続、ログインへの案内、許可した戻り先、全alias/別port/実upstreamへの到達制限を検証しません。既存nginxのモジュール版・ビルド互換性も別に照合します。実配備の設定・秘密登録・サービス停止を行いません。
+このprobeは実oauth2-proxy、番所OP/D1、ブラウザーのSecure Cookie、TLS/Accessの接続、ログインへの案内、許可した戻り先、全alias/別port/実upstreamへの到達制限を検証しません。既存nginxのモジュール版・ビルド互換性も別に照合します。実際のデプロイの設定・秘密登録・サービス停止を行いません。
 
-終了処理は作成したコンテナIDを指定して削除し、その後に私有ディレクトリを除去します。異常終了で残った場合は、この起動で作成したIDと`/private/tmp/bansho-nginx-probe-`ディレクトリを照合し、その組だけを削除します。共有コンテナや既存設定を一括削除しません。
+終了処理は作成したコンテナIDを指定して削除し、その後に所有者だけがアクセスできるディレクトリを除去します。異常終了で残った場合は、この起動で作成したIDと`/private/tmp/bansho-nginx-probe-`ディレクトリを照合し、その組だけを削除します。共有コンテナや既存設定を一括削除しません。
 
 <!-- links -->
-[contract]: ./detail-specs/user-auth.md
-[module]: ../scripts/nginx/auth.mjs
-[probe]: ../scripts/nginx/probe.mjs
+[contract]: ../detail-specs/user-auth.md
+[module]: ../../scripts/nginx/auth.mjs
+[probe]: ../../scripts/nginx/probe.mjs
 <!-- /links -->

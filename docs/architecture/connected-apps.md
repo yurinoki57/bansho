@@ -1,10 +1,10 @@
 # 連携アプリの登録管理設計
 
-> 本人了承済みです。[画面仕様][spec]、[管理APIと保存契約][contract]、[現行の複数RP登録][current]を参照してください。
+[画面仕様][spec]、[管理APIと保存仕様][contract]、[現行の複数RP登録][current]を参照してください。
 
 ## 構成と信頼境界
 
-管理操作と利用権限の変更を一括で確定できるよう、登録の正本をWorker Secretの固定設定から既存のD1へ移します。発行者と署名鍵は従来の管理を維持します。ブラウザーの表示内容は信頼せず、Workerで管理者、入力、対象の版を検証します。
+管理操作と利用権限の変更を一括で確定できるよう、登録情報の管理先をWorker Secretの固定設定から既存のD1へ移します。発行者と署名鍵は従来の管理を維持します。ブラウザーの表示内容は信頼せず、Workerで管理者、入力、対象の版を検証します。
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ sequenceDiagram
 
 更新はD1のbatchで、管理セッション・操作トークンの期限、既存操作ID、廃止済みID、全体版を再照合します。今回の試行IDで `app_operation` を追加できた場合だけ、全体版更新、対象の旧認可要求・コード・トークン・RPセッションの削除、廃止時の権限削除、CSRF消費を確定します。操作IDと廃止済みIDは削除しません。認可コード・アクセストークン・RPセッション・RPログアウトの挿入時にもトリガーで登録照合値を検査します。権限変更の確定時も登録全体の版を再確認します。
 
-切り替えコマンドと停止条件は[配備手順][operations]を参照してください。
+切り替えコマンドと停止条件は[デプロイ手順][operations]を参照してください。
 
 ## 検証条件
 
@@ -91,5 +91,5 @@ sequenceDiagram
 
 [spec]: ../specs/connected-apps.md
 [contract]: ../detail-specs/connected-apps.md
-[operations]: ../cloudflare-operations.md
+[operations]: ../operations/cloudflare-operations.md
 [current]: ./multi-rp-registration.md

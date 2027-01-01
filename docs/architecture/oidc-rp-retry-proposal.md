@@ -4,13 +4,13 @@
 
 固定したoauth2-proxy v7.15.6の[標準OIDC provider][rp-source]は、Token Endpointの認証方式を固定せずgolang.org/x/oauth2 v0.37.0へコード交換を渡します。[同ライブラリの実装][oauth-source]は初回の失敗時にBasicから本文のclient_id/client_secretへ認証方式を変えて再試行します。正しいstate/CSRFを持つcallbackでも、503や接続断で同じcodeを含む2回目のPOSTが発生します。
 
-[詳細契約][contract]では、RPの追加POSTとOPへの転送を分けます。標準RPを無改変で維持し、専用中継で本文認証の追加試行を遮断して、1回のRP交換処理につき、OPへ届く交換要求を最大1回に限定します。
+[詳細仕様][contract]では、RPの追加POSTとOPへの転送を分けます。標準RPを無改変で維持し、専用中継で本文認証の追加試行を遮断して、1回のRP交換処理につき、OPへ届く交換要求を最大1回に限定します。
 
 ## 固定RPと専用中継の責務
 
 専用loopback TLS中継のtoken経路でclient_secret_basicだけを通し、Basicのない追加試行をOPへの転送前に拒否します。RPによる認証方式の追加試行が存在する事実は残し、保証する境界を「OPへ届くコード交換要求は一回」にします。中継・OPとも結果不明を成功へ読み替えず、ブラウザーは新しい認証要求からやり直します。
 
-- OPのclient_secret_basic、PKCE、codeの一度だけの消費・再送失効の契約は維持します。
+- OPのclient_secret_basic、PKCE、codeの一度だけの消費・再送失効の仕様は維持します。
 - RPの最初のBasic要求をそのままOPへ渡します。本文に認証方式を変えた試行へBasicを付け直しません。
 - 中継のtoken経路はBasicのない要求を401で拒否し、本文を転送しません。RPはその失敗を成功と扱いません。
 - 自作RP・独自callback・独自セッションは作りません。nginxの固定経路/認証方式の入口制約として扱います。
@@ -51,7 +51,7 @@ npm run test:oidc-rp-retry -- --binary /absolute/path/to/oauth2-proxy
 
 ## 配布物の固定
 
-[artifact lock][lock]にdarwin-arm64・linux-amd64・linux-arm64の公式archiveと実行ファイルのSHA-256を記録します。実行ファイルのdigestは公式releaseの各sha256sumと照合しています。今回実行したのはdarwin-arm64だけです。実環境の対象や設定を特定せず配布物を起動・配備しません。
+[artifact lock][lock]にdarwin-arm64・linux-amd64・linux-arm64の公式archiveと実行ファイルのSHA-256を記録します。実行ファイルのdigestは公式releaseの各sha256sumと照合しています。今回実行したのはdarwin-arm64だけです。実環境の対象や設定を特定せず配布物を起動・デプロイしません。
 
 <!-- links -->
 [rp-source]: https://github.com/oauth2-proxy/oauth2-proxy/blob/ea755ac07aa200acc22e02f95d25b91de6c9fe20/providers/oidc.go

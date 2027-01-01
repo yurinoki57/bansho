@@ -15,8 +15,8 @@
 
 <!-- links -->
 [first]: rp-integration-verification.md
-[flow]: ../backend/tests/multi-rp-flow.test.ts
-[operations]: cloudflare-operations.md
-[design]: architecture/multi-app-sso.md
-[web-app]: detail-specs/rp-session.md
+[flow]: ../../backend/tests/multi-rp-flow.test.ts
+[operations]: ../operations/cloudflare-operations.md
+[design]: ../architecture/multi-app-sso.md
+[web-app]: ../detail-specs/rp-session.md
 <!-- /links -->

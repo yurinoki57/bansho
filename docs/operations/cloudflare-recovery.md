@@ -1,12 +1,12 @@
 # 検証D1の保全と復旧
 
-[配備契約][contract]に従い、架空データだけを使う許可済み検証環境で復旧を演習します。本番DBの復旧・アカウントのリセット・長期保全基盤の新設は含めません。実DB・bookmark・資源版・実行結果は私有環境の正本へ記録します。
+[デプロイ仕様][contract]に従い、架空データだけを使う許可済み検証環境で復旧を演習します。本番DBの復旧・アカウントのリセット・長期保全基盤の新設は含めません。実DB・bookmark・資源版・実行結果は非公開の運用記録へ記録します。
 
 ## 保全が存在することを確認する
 
 [Time Travel][time-travel]は対応するD1で常時有効ですが、復旧可能な範囲は実DBとプランで確認します。Freeは過去7日、Paidは30日です。固定Wranglerの一般的なhelpに30日と表示されても、Freeの保持期間を30日と読み替えません。期間外・未取得・未確認のbookmarkでの復旧を保証しません。
 
-D1操作入口のinspectでaccount・DB名/ID・productionのD1・schemaを確認します。[配備操作][operations]のrender-configで固定Wrangler用の私有設定を生成し、配備用の環境変数を設定して実行します。設定と出力はGit外の保護された場所へ置きます。
+D1操作入口のinspectでaccount・DB名/ID・productionのD1・schemaを確認します。[デプロイ操作][operations]のrender-configで固定Wrangler用の非公開の設定を生成し、デプロイ用の環境変数を設定して実行します。設定と出力はGit外の保護された場所へ置きます。
 
 ```sh
 node /path/to/bansho/node_modules/wrangler/bin/wrangler.js d1 time-travel info DB --config PRIVATE_WRANGLER_CONFIG --json
@@ -18,8 +18,8 @@ SQL dumpの定期exportや別ストレージはこの手順に追加しません
 
 ## 書込みを止め、復旧点を選ぶ
 
-1. 同時に配備・schema変更・初回作成CLI・その他のDB編集を行わない。本人が対象DB、復旧点、失われるA以降の変更、停止・無効化・検証・再開の範囲を了承していることを確認する。
-2. entryEnabled=false・mode=maintenanceで停止版を配備する。実設定の入口無効、保守状態、cron空、版とBindingを照合する。入口だけの停止では不十分で、既に実行中のHTTP/scheduledが終了したことと全書込み元の停止を確認する。
+1. 同時にデプロイ・schema変更・初回作成CLI・その他のDB編集を行わない。本人が対象DB、復旧点、失われるA以降の変更、停止・無効化・検証・再開の範囲を了承していることを確認する。
+2. entryEnabled=false・mode=maintenanceで停止版をデプロイする。実設定の入口無効、保守状態、cron空、版とBindingを照合する。入口だけの停止では不十分で、既に実行中のHTTP/scheduledが終了したことと全書込み元の停止を確認する。
 3. 既存処理の終了を確認できない、Accessの保護や対象版が不明、DBやschemaが不一致なら復旧しない。停止設定だけを既存処理の中断証明にしない。
 4. 停止後にも復旧前の現在bookmarkを保存する。戻し先Aの時刻・bookmarkと、Aに対応するアカウントとschemaを照合し、稼働するコードとの互換性を確認する。
 
@@ -33,7 +33,7 @@ SQL dumpの定期exportや別ストレージはこの手順に追加しません
 node /path/to/bansho/node_modules/wrangler/bin/wrangler.js d1 time-travel restore DB --bookmark RESTORE_BOOKMARK --config PRIVATE_WRANGLER_CONFIG --json
 ```
 
-操作結果・完了状態・復旧前後のbookmarkを私有記録へ残します。復旧は新しい履歴点を作りうるため、現在bookmarkの文字列が復旧指定と同じことだけを成功条件にしません。DB名/ID、migration台帳、schema、アカウントの整合を停止中に確認します。古いschemaへ戻った場合は自動migrationやコード切り戻しを重ねず、互換性と対応を確認します。
+操作結果・完了状態・復旧前後のbookmarkを非公開の記録へ残します。復旧は新しい履歴点を作りうるため、現在bookmarkの文字列が復旧指定と同じことだけを成功条件にしません。DB名/ID、migration台帳、schema、アカウントの整合を停止中に確認します。古いschemaへ戻った場合は自動migrationやコード切り戻しを重ねず、互換性と対応を確認します。
 
 失敗・応答消失は停止を維持し、実DBと復旧操作の結果を取り直します。無条件でrestoreを再送しません。復旧前のbookmarkを取り直す操作が、元のデータへの復帰そのものではないことにも注意します。
 
@@ -45,7 +45,7 @@ node /path/to/bansho/node_modules/wrangler/bin/wrangler.js d1 time-travel restor
 node /path/to/bansho/scripts/cloudflare-recovery.mjs clear-auth-state --config /private/path/verification-closed.json --expect-version STOPPED_VERSION_ID --output /private/path/recovery-result.json --writers-stopped
 ```
 
-配備用の環境変数を設定して実行します。--writers-stoppedは運用者が既存処理・CLI等の停止を確認したことを表し、停止を自動実行するフラグではありません。ツールも実Workerの入口・保守状態・cronと期待版、DB名/ID・schemaを照合し、状態が変われば中止します。
+デプロイ用の環境変数を設定して実行します。--writers-stoppedは運用者が既存処理・CLI等の停止を確認したことを表し、停止を自動実行するフラグではありません。ツールも実Workerの入口・保守状態・cronと期待版、DB名/ID・schemaを照合し、状態が変われば中止します。
 
 削除は[REST queryのbatch形式][rest-query]で1要求として送ります。いずれかの認証表に行がある場合は、同じDBへ削除と既存singletonの重複INSERTを1 batchで送り、実行時の一意制約失敗後に削除前の行が残ることを確認してから本削除に進みます。重複作成を成功させたり、アカウントを上書きしたりしません。SQL準備時の拒否だけで原子性を確認済みにせず、remoteでのrollbackを確認できなければ停止します。
 
@@ -62,7 +62,7 @@ node /path/to/bansho/scripts/cloudflare-recovery.mjs clear-auth-state --config /
 ローカルD1では固定削除batchの途中失敗rollbackとアカウント保持を自動検証します。remote REST batch、Time Travelの実復旧、旧Cookie・更新用CSRFトークンの拒否、再ログインとcron再開は実環境の演習結果として別に記録します。未実施をローカル検査の成功で埋めず、復旧・無効化・検証・再開の到達段階と残作業を区別します。
 
 <!-- links -->
-[contract]: detail-specs/cloudflare-deployment.md
+[contract]: ../detail-specs/cloudflare-deployment.md
 [operations]: cloudflare-operations.md
 [rollback]: cloudflare-rollback.md
 [time-travel]: https://developers.cloudflare.com/d1/reference/time-travel/

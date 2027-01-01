@@ -1,6 +1,6 @@
 # ログアウト全体の隔離結合検証
 
-[利用者向け仕様][spec]・[設計][architecture]・[詳細契約][contract]の条件を、製品UIから実Worker/D1・固定版RP・実nginx/njs・保護対象まで対応付けます。単独APIや確認表示を置き換えたcomponent検証だけでは、画面導線の成功としません。[画面検証][ui-probe]は製品Workerをそのまま起動し、通常のCLIで架空の管理ユーザーを作り、一般・管理双方を実画面から終了・再認証します。
+[利用者向け仕様][spec]・[設計][architecture]・[詳細仕様][contract]の条件を、製品UIから実Worker/D1・固定版RP・実nginx/njs・保護対象まで対応付けます。単独APIや確認表示を置き換えたcomponent検証だけでは、画面導線の成功としません。[画面検証][ui-probe]は製品Workerをそのまま起動し、通常のCLIで架空の管理ユーザーを作り、一般・管理双方を実画面から終了・再認証します。
 
 ## 完了条件と証跡の対応
 
@@ -33,25 +33,25 @@ npm run test:nginx-logout -- --binary /absolute/oauth2-proxy --playwright /absol
 npm run test:nginx-integration -- --binary /absolute/oauth2-proxy --playwright /absolute/playwright/index.mjs --nginx /absolute/nginx --module /absolute/ngx_http_js_module.so
 ```
 
-UI probeは新しい私有ディレクトリ/CA/資格情報/D1で本番と分離し、実migrationと管理bootstrapを通します。既存サービスのconfig/reloadには触れず、起動した検証用プロセス・browser context・一時データをfinallyで終了/削除します。既存integrationとcomponentも独立したfixtureです。TLS証明書の検証を無効化しません。
+UI probeは新しい所有者だけがアクセスできるディレクトリ/CA/資格情報/D1で本番と分離し、実migrationと管理bootstrapを通します。既存サービスのconfig/reloadには触れず、起動した検証用プロセス・browser context・一時データをfinallyで終了/削除します。既存integrationとcomponentも独立したfixtureです。TLS証明書の検証を無効化しません。
 
-PRへ対象commit、Node/npm/workerd・RP/nginx/njs/Firefox版、各終了コード/件数、画面幅、自己レビュー、途中失敗の修正と再検証、未実施と理由を記録します。Cookie/token/Basic、架空でない個人データや私有URLをGit/PR/ログへ残しません。通常PR/main pushでは品質CIが起動しないため、ローカル成功をCI成功と表現しません。
+PRへ対象commit、Node/npm/workerd・RP/nginx/njs/Firefox版、各終了コード/件数、画面幅、自己レビュー、途中失敗の修正と再検証、未実施と理由を記録します。Cookie/token/Basic、架空でない個人データや非公開のURLをGit/PR/ログへ残しません。通常PR/main pushでは品質CIが起動しないため、ローカル成功をCI成功と表現しません。
 
-## 実配備との境界
+## 実際のデプロイとの境界
 
-成功が示すのは隔離した製品コードと固定版連携の成立です。本番の設定適用・秘密登録・migration・配備、稼働環境での性能保証やOIDC適合性認証を含みません。Workers Freeの既知のCPU制約をローカル成功で解消したとは扱いません。全端末ログアウト・セッション一覧・複数RPへの終了通知も対象外です。
+成功が示すのは隔離した製品コードと固定版連携の成立です。本番の設定適用・秘密登録・migration・デプロイ、稼働環境での性能保証やOIDC適合性認証を含みません。Workers Freeの既知のCPU制約をローカル成功で解消したとは扱いません。全端末ログアウト・セッション一覧・複数RPへの終了通知も対象外です。
 
 <!-- links -->
-[spec]: ./specs/logout.md
-[architecture]: ./architecture/logout.md
-[contract]: ./detail-specs/logout.md
-[ui-probe]: ../scripts/nginx/logout-ui-probe.mjs
-[general-ui-test]: ../frontend/tests/general-logout.test.tsx
-[admin-ui-test]: ../frontend/tests/admin-logout.test.tsx
-[general-test]: ../backend/tests/general-logout.test.ts
-[admin-test]: ../backend/tests/admin-logout.test.ts
-[request-test]: ../backend/tests/standard-logout-request.test.ts
-[metadata-test]: ../backend/tests/oidc-foundation.test.ts
-[nginx-operations]: ./nginx-operations.md
-[rp-verification]: ./nginx-logout-verification.md
+[spec]: ../specs/logout.md
+[architecture]: ../architecture/logout.md
+[contract]: ../detail-specs/logout.md
+[ui-probe]: ../../scripts/nginx/logout-ui-probe.mjs
+[general-ui-test]: ../../frontend/tests/general-logout.test.tsx
+[admin-ui-test]: ../../frontend/tests/admin-logout.test.tsx
+[general-test]: ../../backend/tests/general-logout.test.ts
+[admin-test]: ../../backend/tests/admin-logout.test.ts
+[request-test]: ../../backend/tests/standard-logout-request.test.ts
+[metadata-test]: ../../backend/tests/oidc-foundation.test.ts
+[nginx-operations]: ../operations/nginx-operations.md
+[rp-verification]: nginx-logout-verification.md
 <!-- /links -->

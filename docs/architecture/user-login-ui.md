@@ -1,6 +1,6 @@
 # 一般ログイン画面の接続
 
-[一般ログインの契約][contract]と[画面仕様][login-spec]を基準とします。管理ログインとは状態・API・bootstrapを分離し、Brand、PasswordInput、資格情報の入力規則だけを共有します。外部UI依存は追加しません。
+[一般ログインの仕様][contract]と[画面仕様][login-spec]を基準とします。管理ログインとは状態・API・bootstrapを分離し、Brand、PasswordInput、資格情報の入力規則だけを共有します。外部UI依存は追加しません。
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ stateDiagram-v2
 
 送信したパスワードは表示状態から消去し、目アイコンを非表示へ戻します。秘密値はReactの一時状態とその要求の本文だけで扱い、ブラウザー保存領域やログへ保存しません。JavaScript/ブラウザー履歴のメモリーから完全消去できるとは主張しません。遅い応答・履歴復帰・unmountでは古い結果を適用しません。
 
-OIDCの実装状態はcompleteにし、明示的なOIDC_ENABLED=trueと固定issuer/登録/鍵が有効な場合だけ公開します。無効化・設定不正・Origin不一致はD1の前で拒否します。これは実配備の有効化や既存RPとの結合検証を意味しません。
+OIDCの実装状態はcompleteにし、明示的なOIDC_ENABLED=trueと固定issuer/登録/鍵が有効な場合だけ公開します。無効化・設定不正・Origin不一致はD1の前で拒否します。これは実際のデプロイの有効化や既存RPとの結合検証を意味しません。
 
 <!-- links -->
 [contract]: ../detail-specs/user-auth.md

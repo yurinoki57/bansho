@@ -1,8 +1,8 @@
 # nginxと標準RPの接続
 
-[連携契約][contract]のHTTP境界を、既存nginxのhttpコンテキストへ組み込むための設定を生成します。OPのcode/state/nonce・署名検証とCookieセッションは標準RPが所有し、nginxはHTTP経路・戻り先・転送ヘッダーと都度Introspectionを所有します。
+[連携仕様][contract]のHTTP境界を、既存nginxのhttpコンテキストへ組み込むための設定を生成します。OPのcode/state/nonce・署名検証とCookieセッションは標準RPが所有し、nginxはHTTP経路・戻り先・転送ヘッダーと都度Introspectionを所有します。
 
-## 私有設定と生成
+## 非公開の設定と生成
 
 JSONと参照するファイルをGit外・所有者だけが読める0600通常ファイルに置きます。RP設定は[RPの設定と起動][rp]のbridgeモードです。以下は架空の構造例です。秘密値をJSONへ直接記載しません。
 
@@ -31,9 +31,9 @@ version 1のresourceBindは127.0.0.1または0.0.0.0で、公開Originのportを
 npm run nginx:prepare -- --settings /private/oidc/nginx.json --output /private/oidc/generated
 ```
 
-出力先は存在しないGit外のディレクトリに限定し、0700で作ります。http.conf、6本のnjsモジュール、Access用とIntrospection用の秘密includeを生成します。既存出力は上書きしません。生成後のファイルも秘密を含むためGitへ追加しません。生成処理はnginxの起動・reload・signal・配備・Secrets登録を行いません。
+出力先は存在しないGit外のディレクトリに限定し、0700で作ります。http.conf、6本のnjsモジュール、Access用とIntrospection用の秘密includeを生成します。既存出力は上書きしません。生成後のファイルも秘密を含むためGitへ追加しません。生成処理はnginxの起動・reload・signal・デプロイ・Secrets登録を行いません。
 
-http.confはhttpコンテキスト内のinclude用で、load_moduleは含みません。既存構成のnjsモジュールとnginx本体のABI・版・auth_request/SSL対応を照合し、nginx -tで構文を検査します。nginx 1.31.9・njs 1.0.2のnative njs engineを検証対象とし、qjsでの成功とは扱いません。既存serverのdefault_server・ポート・location・alias・ログ・アプリへの直経路との競合も設定全体で確認します。nginx master/workerとRPの実行ユーザーが、必要な私有ファイルを権限拡大なしで読み込めることも照合します。
+http.confはhttpコンテキスト内のinclude用で、load_moduleは含みません。既存構成のnjsモジュールとnginx本体のABI・版・auth_request/SSL対応を照合し、nginx -tで構文を検査します。nginx 1.31.9・njs 1.0.2のnative njs engineを検証対象とし、qjsでの成功とは扱いません。既存serverのdefault_server・ポート・location・alias・ログ・アプリへの直経路との競合も設定全体で確認します。nginx master/workerとRPの実行ユーザーが、必要な非公開のファイルを権限拡大なしで読み込めることも照合します。
 
 ## 境界と失敗
 
@@ -59,15 +59,15 @@ macOS arm64ではインストール済みnginx 1.31.9のnginx -Vと照合し、-
 npm run test:nginx-integration -- --binary /absolute/oauth2-proxy --playwright /absolute/playwright/index.mjs --nginx /absolute/nginx --module /absolute/ngx_http_js_module.so
 ```
 
-fixtureは専用CA・架空資格情報・空のローカルD1を使い、Firefoxの独立プロファイルだけにCAを渡します。nginxは専用設定・pid・loopbackだけで起動し、終了時に作成したnginx/RP/Worker/ブラウザー/HTTPサーバーと私有ディレクトリだけを破棄します。既存nginxの設定・プロセス・システム信頼ストア・DNSを変更しません。異常終了時も、この実行が作ったpidと私有ディレクトリを照合してからその組だけを停止・削除します。
+fixtureは専用CA・架空資格情報・空のローカルD1を使い、Firefoxの独立プロファイルだけにCAを渡します。nginxは専用設定・pid・loopbackだけで起動し、終了時に作成したnginx/RP/Worker/ブラウザー/HTTPサーバーと所有者だけがアクセスできるディレクトリだけを破棄します。既存nginxの設定・プロセス・システム信頼ストア・DNSを変更しません。異常終了時も、この実行が作ったpidと所有者だけがアクセスできるディレクトリを照合してからその組だけを停止・削除します。
 
-実環境へ適用する場合は対象・設定差分・秘密の受渡し・公開経路・上流の到達制限・確認/戻す手順を具体化します。生成や隔離検証を実配備・Cloudflare Access実ポリシー・配備先CPU予算の成功と扱いません。
+実環境へ適用する場合は対象・設定差分・秘密の受渡し・公開経路・上流の到達制限・確認/戻す手順を具体化します。生成や隔離検証を実際のデプロイ・Cloudflare Access実ポリシー・デプロイ先CPU予算の成功と扱いません。
 
 ## ログアウト用の接続
 
-[ログアウト契約][logout-contract]に従い、私有nginx設定の任意の `logoutEnabled` はboolean、未指定はfalseです。trueのときだけ `/bansho/logout`、固定callback/result/cancelと、同一Origin・独立CSRFを必要とするPOST `/bansho/logout/continue`、対応するinternal機械APIを生成します。`/bansho` 配下をアプリの許可ページへ重ねません。OPの登録済みpostLogoutRedirectUrisはresourceOrigin＋`/bansho/logout/callback`へ完全一致させます。OP側の `OIDC_LOGOUT_ENABLED` と、標準画面・RP結果画面・生成設定の公開準備も別途成立してから有効にします。設定生成だけで稼働環境へ適用したとは扱いません。logoutEnabled=trueの生成前に同じ版のfrontendをbuildしてください。生成先には固定名のadmin.js/cssをコピーし、公開は/bansho/logout/assetsの2経路に限定します。アプリへの広い静的ディレクトリ公開や資格情報の埋め込みは行いません。
+[ログアウト仕様][logout-contract]に従い、非公開のnginx設定の任意の `logoutEnabled` はboolean、未指定はfalseです。trueのときだけ `/bansho/logout`、固定callback/result/cancelと、同一Origin・独立CSRFを必要とするPOST `/bansho/logout/continue`、対応するinternal機械APIを生成します。`/bansho` 配下をアプリの許可ページへ重ねません。OPの登録済みpostLogoutRedirectUrisはresourceOrigin＋`/bansho/logout/callback`へ完全一致させます。OP側の `OIDC_LOGOUT_ENABLED` と、標準画面・RP結果画面・生成設定の公開準備も別途成立してから有効にします。設定生成だけで稼働環境へ適用したとは扱いません。logoutEnabled=trueの生成前に同じ版のfrontendをbuildしてください。生成先には固定名のadmin.js/cssをコピーし、公開は/bansho/logout/assetsの2経路に限定します。アプリへの広い静的ディレクトリ公開や資格情報の埋め込みは行いません。
 
-RPのAccess Tokenは内部authからだけ読み、OP補助APIへのBasicはIntrospectionと同じ固定clientの私有includeを用います。補助APIは固定TLS中継からPOST/JSONだけを許可し、Cookie・元のquery・本文・ブラウザーのAuthorizationを渡しません。再送・redirect追従・キャッシュは行いません。
+RPのAccess Tokenは内部authからだけ読み、OP補助APIへのBasicはIntrospectionと同じ固定clientの非公開のincludeを用います。補助APIは固定TLS中継からPOST/JSONだけを許可し、Cookie・元のquery・本文・ブラウザーのAuthorizationを渡しません。再送・redirect追従・キャッシュは行いません。
 
 確認を開いただけでは新規ログインを止めず、同じブラウザーの操作CookieからOP終了・RP未確認と分かったときだけstart/callbackを止めます。取消済みは専用結果から確認し、RP認証を維持したままその操作Cookieだけを消します。callback後の候補RP Cookieはクライアントへ返す前に内部authと最新Introspectionで照合します。njsのin-memory subrequest内から追加subrequestは作れないため、callback本体のrequestで共通の認証判断を呼びます。
 
@@ -76,9 +76,9 @@ Cookie削除応答だけでは終了とせず、次の独立した要求でRPの
 component検証の再現条件と、OP画面の代替を使う範囲は[ログアウト連携の隔離検証][logout-verification]を参照します。製品の画面・公開準備まで検証済みとは読み替えません。
 
 <!-- links -->
-[contract]: ./detail-specs/user-auth.md
-[rp]: ./oidc-rp-operations.md
-[auth-test]: ./nginx-auth-verification.md
-[logout-verification]: ./nginx-logout-verification.md
-[logout-contract]: ./detail-specs/logout.md
+[contract]: ../detail-specs/user-auth.md
+[rp]: oidc-rp-operations.md
+[auth-test]: ../verification/nginx-auth-verification.md
+[logout-verification]: ../verification/nginx-logout-verification.md
+[logout-contract]: ../detail-specs/logout.md
 <!-- /links -->

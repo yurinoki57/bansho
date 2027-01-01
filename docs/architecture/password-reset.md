@@ -28,7 +28,7 @@ sequenceDiagram
   W-->>F: 再ログインの案内
 ```
 
-[メール登録][mail]の配信先と秘密設定を使う。Application が申請・照合・確定を分け、Domain が入力と期限・回数を定める。D1 Adapter が同時更新を防ぎ、配信Adapter は転送に追従しない。テスト用送信元の受信先制限は配備時にも適用される。
+[メール登録][mail]の配信先と秘密設定を使う。Application が申請・照合・確定を分け、Domain が入力と期限・回数を定める。D1 Adapter が同時更新を防ぎ、配信Adapter は転送に追従しない。テスト用送信元の受信先制限はデプロイ時にも適用される。
 
 - GET /password-reset で専用Cookieと申請用CSRFを発行する。POST は /password-reset/request、/password-reset/verify、/password-reset/complete。各段階で同一OriginのJSONだけを受け付け、利用者指定のメールアドレス、内部ID、戻り先を受け取らない。
 - 申請では短命の受け付け記録を作り、応答経路を共通化する。Worker の waitUntil で利用状態・宛先の照合と配信を切り離す。存在しないID、未確認、停止、制限中でも同じ受付応答とし、有効な照合値を与えない。申請ごとの配信結果を公開しない。配信障害時の自動再送はしない。明示拒否時は照合値を破棄し、応答不明時は配信済みの可能性があるため維持する。

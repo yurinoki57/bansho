@@ -1,12 +1,12 @@
 # ログアウトの連携設計
 
-> 標準方式・図・詳細契約・対象API／保存／接続の実装開始は本人了承済みです。UIは別途Mockで確認します。利用者向けの約束は了承済みの[ログアウト仕様][spec]を正本とします。
+> 標準方式・図・詳細仕様・対象API／保存／接続の実装開始は本人了承済みです。UIは別途Mockで確認します。利用者向けの約束は了承済みの[ログアウト仕様][spec]を参照してください。
 
 ## 採用する方式
 
-一般ユーザーには[OpenID Connect RP-Initiated Logout 1.0][standard]のLogout Endpointと、固定登録したpost_logout_redirect_uriを採用します。管理ログアウトはOIDCへ混ぜず、同一Originの管理APIで独立して行います。Front-Channel／Back-Channel Logout、Session Management、複数RPへの通知は採用しません。標準の入口と、今回の第1者RP接続で必要な処理結果の照会を区別します。
+一般ユーザーには[OpenID Connect RP-Initiated Logout 1.0][standard]のLogout Endpointと、固定登録したpost_logout_redirect_uriを採用します。管理ログアウトはOIDCへ混ぜず、同一Originの管理APIで独立して行います。Front-Channel／Back-Channel Logout、Session Management、複数RPへの通知は採用しません。標準の入口と、番所と連携する第1者RP接続で必要な処理結果の照会を区別します。
 
-標準はRPがOPのLogout Endpointへブラウザーを送り、OPが終了後に登録済みRPへ戻すための規則です。RP Cookie削除、Access Token失効、失敗時の表示をすべて規定するものではありません。番所の保存・即時拒否・結果確認の保証は、[詳細契約][contract]に定める製品固有の契約です。
+標準はRPがOPのLogout Endpointへブラウザーを送り、OPが終了後に登録済みRPへ戻すための規則です。RP Cookie削除、Access Token失効、失敗時の表示をすべて規定するものではありません。番所の保存・即時拒否・結果確認の保証は、[詳細仕様][contract]に定める製品固有の仕様です。
 
 | 案 | 評価 |
 | --- | --- |
@@ -20,7 +20,7 @@
 [artifact lock][lock]はoauth2-proxy 7.15.6とsource commitを固定しています。[同じcommitのSignOut実装][rp-source]と[公式endpoint説明][rp-doc]を照合しました。
 
 - /oauth2/sign_outはRP Cookieを消し、rdまたは固定ヘッダーの戻り先へ転送する。
-- {id_token}は転送URLへ展開できるが、今回はID TokenをURLへ入れない。
+- {id_token}は転送URLへ展開できるが、番所ではID TokenをURLへ入れない。
 - backend_logout_urlの失敗はログへ記録されても、RPの終了処理全体の成功と結び付かない。OP終了を確定する手段に使わない。
 - 現行nginxは/oauth2/start・callback以外の/oauth2/を404にしている。sign_outを任意のrdとともに公開せず、固定した内部subrequestからだけ使用する。
 
@@ -78,7 +78,7 @@ sequenceDiagram
     N-->>B: 両方終了の場合だけ完了案内
 ```
 
-結果照会は標準のstate echoに成功を仮定せず、途中切断・偽造callback・部分完了を区別するための第1者接続の補助契約です。標準Logout Endpointの一般のstateはRPが任意に指定する値として扱い、内部の操作証明へ読み替えません。
+結果照会は標準のstate echoに成功を仮定せず、途中切断・偽造callback・部分完了を区別するための第1者接続の補助仕様です。標準Logout Endpointの一般のstateはRPが任意に指定する値として扱い、内部の操作証明へ読み替えません。
 
 ## 原子性と並行処理
 
@@ -124,16 +124,16 @@ OP終了処理・管理APIが揃っても、未了承の画面を公開しませ
 
 正常・キャンセル・期限切れ・重複、OP/RPの不一致、他端末・区分の維持、旧コード・Access Tokenの拒否、一般／管理の並行終了を確認します。保存失敗・確定後応答消失・RP到達失敗、終了済みと確認不能の区別、偽造state・操作Cookie欠落、未許可戻り先、署名・issuer・audience不正、旧hint・新しい対象、Cookie分割を含めます。
 
-実OP・D1・固定版RP・実nginx/njs・Firefoxで、通常幅・狭幅とログアウトから再アクセスまで確認します。固定応答・独自クライアントだけでは相互運用済みとしません。本番設定適用・秘密登録・配備とWorkers Freeへの適合は別に確認します。
+実OP・D1・固定版RP・実nginx/njs・Firefoxで、通常幅・狭幅とログアウトから再アクセスまで確認します。固定応答・独自クライアントだけでは相互運用済みとしません。本番設定適用・秘密登録・デプロイとWorkers Freeへの適合は別に確認します。
 
 ## 合意した範囲
 
 1. 一般側はRP-Initiated Logoutを採用し、OPでの明示確認・終了を先に行う。
-2. 既製RPを改変せず、nginxの固定入口と結果確認でつなぐ。処理結果照会は標準外の第1者補助契約と区別する。
+2. 既製RPを改変せず、nginxの固定入口と結果確認でつなぐ。処理結果照会は標準外の第1者補助仕様と区別する。
 3. 管理側は同一Origin APIで独立して終了する。
 4. 同じブラウザーでOP終了後・RP未確認の間は新規ログイン開始・callbackを一時停止し、現在の確認へ案内する。
 
-これらと[詳細契約][contract]は本人了承済みで、対象API・保存・接続の製品実装へ進みます。UIの配置・文面・操作は別途Mockで確認します。
+これらと[詳細仕様][contract]は本人了承済みで、対象API・保存・接続の製品実装へ進みます。UIの配置・文面・操作は別途Mockで確認します。
 
 <!-- links -->
 [spec]: ../specs/logout.md

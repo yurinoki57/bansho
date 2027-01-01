@@ -1,18 +1,18 @@
-# 一般ログイン・OIDC Provider・RPの詳細契約
+# 一般ログイン・OIDC Provider・RPの詳細仕様
 
-> OP/RP連携の詳細契約です。RPはoauth2-proxy、毎回のオンライン確認はnginx njs、Access越しの到達はnginxの専用TLS中継を使います。実配備の設定・資格情報は含みません。
+> OP/RP連携の詳細仕様です。RPはoauth2-proxy、毎回のオンライン確認はnginx njs、Access越しの到達はnginxの専用TLS中継を使います。実際のデプロイの設定・資格情報は含みません。
 
 構成・選択理由・図は[設計][architecture]、利用者向けの約束は[一般ログイン仕様][spec]です。各endpointは以下の[OIDC Core][oidc]・[OAuth 2.0][oauth]・拡張仕様に対応します。一般的なOP全機能の実装や認定取得を意味しません。
 
 ## 設定・初期有効化
 
-OPのissuerは固定PUBLIC_ORIGINと同じ正準HTTPS Originです。要求Hostや転送ヘッダー、preview URLから組み立てません。ローカル隔離構成では明示したHTTPS Originと架空データだけを使い、実配備の実値をGitへ入れません。
+OPのissuerは固定PUBLIC_ORIGINと同じ正準HTTPS Originです。要求Hostや転送ヘッダー、preview URLから組み立てません。ローカル隔離構成では明示したHTTPS Originと架空データだけを使い、実環境の設定値をGitへ入れません。
 
 OIDC_ENABLEDは文字列true/false、未指定はfalseです。OP一式が未完成の間はコード内の実装状態をfoundationに固定し、環境変数だけで有効化できません。authorize・token・UserInfo・Introspectionと一般ログインが揃った変更でcompleteへ切り替えます。falseでは一般ログイン・OIDCの全経路をDB処理前に503・no-storeとし、metadataで未完成の機能を公開しません。trueでも以下の設定/鍵が欠落・不正ならOIDC経路だけを503で拒否し、既存管理経路は独立して維持します。OPERATING_MODEの既存保守状態は引き続き全体を拒否します。一般認証の各HTTP入口で固定issuer・設定/鍵・実装状態を事前確認し、DB処理へ進めるかを判定します。静的な設定/鍵の成功読取りだけを最大1設定分保持し、issuer・有効化・設定・鍵の元値が変われば交換します。確認不能を保持し続けず、ユーザー存在・セッション・Introspectionの現在状態はこの保持対象に含めません。
 
 OIDC_CONFIGはCloudflare WorkersのSecretにJSONで保存します。従来の単一登録、または version が2で clients が次の登録を1〜8件含むオブジェクトを受け付けます。[登録集合の制約][registry]に従って全件を検証し、ログアウト有効時は全件に終了用URIを必須とします。共通のDiscoveryとJWKSを使い、各経路で登録を選択します。未知フィールド、欠落・エスケープ別表記を含む重複JSONキー、不正Unicodeを拒否します。設定JSONの上限はUTF-8で16KiBです。
 
-| 項目 | 契約 |
+| 項目 | 仕様 |
 | --- | --- |
 | clientId | 1〜64文字のASCII英数字・ハイフン・アンダースコア |
 | clientSecretHash | 独立した32バイト乱数を正準Base64urlにしたclient secretのSHA-256、小文字hex 64文字 |
@@ -29,7 +29,7 @@ OPのJWT/JWKはjose 6.3.1を使います。追加時は全推移依存をlockfil
 
 OIDC_SIGNING_KEYSはSecretの厳密なJSON {activePrivateJwk, previousPublicJwks} です。鍵JSONの上限はUTF-8で64KiBです。RSA整数は正準Base64urlUInt、鍵の用途/alg/key_opsは署名・検証に限定し、未知項目や指定kidとthumbprintの不一致を拒否します。activePrivateJwkはRS256用の2048〜8192ビットのRSA秘密JWKで、標準ライブラリがimport/署名できること、公開情報との対応を起動時の署名・検証で確認します。秘密鍵は非抽出のCryptoKeyとして保持し、metadata/JWKSへ渡しません。kidは公開JWKのSHA-256 thumbprintとし、同じkidで異なる鍵を受理しません。previousPublicJwksは最大2件のRSA公開JWKだけで、秘密パラメーターを一つでも含めたら拒否します。JWKSにはactiveの公開情報とpreviousの公開情報だけを返し、alg=RS256・use=sigを固定します。[JWK Set][jwk]の形式を使います。
 
-通常の鍵交換では新しいactiveと旧公開鍵を同じ設定版で切り替えます。新規署名は新鍵だけとし、旧鍵は最後のID Token発行から305秒以上保持します。短時間に3回以上の交換が必要なら旧ID Tokenの期限を待ち、保持数制限のために未期限切れの公開鍵を黙って消しません。漏洩時は入口を止め、派生状態を破棄して新鍵へ切り替えます。これは運用契約であり、実鍵生成・Secrets登録・実復旧は別途承認です。
+通常の鍵交換では新しいactiveと旧公開鍵を同じ設定版で切り替えます。新規署名は新鍵だけとし、旧鍵は最後のID Token発行から305秒以上保持します。短時間に3回以上の交換が必要なら旧ID Tokenの期限を待ち、保持数制限のために未期限切れの公開鍵を黙って消しません。漏洩時は入口を止め、派生状態を破棄して新鍵へ切り替えます。これは運用ルールであり、実鍵生成・Secrets登録・実復旧は別途承認です。
 
 ## 公開metadata
 
@@ -52,7 +52,7 @@ GET /.well-known/openid-configuration は[Discovery][discovery]と[metadata][met
 | authorization_response_iss_parameter_supported | true（[issuer identification][issuer-id]） |
 | claims_parameter_supported / request_parameter_supported / request_uri_parameter_supported | false |
 
-未対応のRefresh Token・Implicit/Password grant・動的登録は広告しません。ログアウトの有効化・標準入口・第1者RP連携は[ログアウト契約][logout-contract]へ分け、未有効化時はログアウトendpointを広告しません。公開Originが不一致・未有効化・設定不正の場合はmetadata/JWKSも503です。GET以外は405・Allow: GETとし、JWKSへCookie・秘密値・内部例外を混入させません。
+未対応のRefresh Token・Implicit/Password grant・動的登録は広告しません。ログアウトの有効化・標準入口・第1者RP連携は[ログアウト仕様][logout-contract]へ分け、未有効化時はログアウトendpointを広告しません。公開Originが不一致・未有効化・設定不正の場合はmetadata/JWKSも503です。GET以外は405・Allow: GETとし、JWKSへCookie・秘密値・内部例外を混入させません。
 
 ## 認証要求と標準応答
 
@@ -140,7 +140,7 @@ Introspectionのqueryパラメーター、重複token/token_type_hint、本文�
 
 発行準備は独立した32バイト乱数のCookie値・hash・内部UUIDを作るだけで、保存・認証成立を行いません。発行確定のINSERTはログイン要求消費・制限状態更新と同じbatchで行い、DB確定時刻から最大12時間を計算します。保存元にはCookie値を渡しません。
 
-一般セッションの検証はユーザー存在・現在時刻・固定絶対期限・無操作期限を条件とするUPDATE RETURNINGで最終利用を更新し、Domainの判定とも照合します。更新不成立後のSELECTは拒否理由だけに使い、有効に見えても許可へ変更しません。管理セッションの表・Cookie・主体へ読み替えません。公開HTTPの検証経路やログアウト操作はこの内部保存契約と分けます。
+一般セッションの検証はユーザー存在・現在時刻・固定絶対期限・無操作期限を条件とするUPDATE RETURNINGで最終利用を更新し、Domainの判定とも照合します。更新不成立後のSELECTは拒否理由だけに使い、有効に見えても許可へ変更しません。管理セッションの表・Cookie・主体へ読み替えません。公開HTTPの検証経路やログアウト操作はこの内部保存仕様と分けます。
 
 一般ユーザー、OP一般セッション、ログイン要求、認可要求、code、Access Token、一般用試行制限を同じD1に保持します。一般ログインの要求・失敗・制限・一時判断行はgeneral_login_request/failure/limit/decisionへ分離します。認証前候補の生成は保存を行わず、認可要求の準備操作が要求との関連・既存要求の失効・browser hashの選択と一緒に確定します。管理用の表・状態と分離し、一般セッションは不変の一般ユーザー内部UUIDへ外部キーで結び付けます。派生状態を削除/失効時に再関連付けせず、ID再利用でも新しいUUIDにします。state・nonce等の標準要求データは応答に必要な値を保持しますが、session/code/Access Token/CSRFの元値は保存しません。
 
@@ -176,7 +176,7 @@ OPの認証前Cookieは__Host-bansho_user_prelogin（Max-Age=600）、一般Cook
 
 nginxのauth_requestはinternalのnjs確認経路一つへ向けます。njsは先にinternalのRP経路をsubrequestし、oauth2-proxyの/oauth2/authが202なら、その応答のX-Auth-Request-Access-TokenとX-Auth-Request-User（sub）を取得します。ブラウザーの同名ヘッダーは除去します。RPの401/403は拒否、202以外の応答・ヘッダー欠落/重複/不正は障害とします。
 
-次に固定internalのIntrospection経路へPOSTします。本文はtokenとtoken_type_hint=access_tokenだけ、client_secret_basicは私有設定から付けます。tokenをURI・queryへ入れず、要求本文やブラウザーのAuthorization/Cookieも引き継ぎません。Access用資格情報は固定OPへの送信時だけnginxが付けます。subrequestの応答上限16KiB、判定するJSON上限8KiB、接続/送信/読取りは各5秒、自動再送・結果キャッシュ・stale許可を無効にします。
+次に固定internalのIntrospection経路へPOSTします。本文はtokenとtoken_type_hint=access_tokenだけ、client_secret_basicは非公開の設定から付けます。tokenをURI・queryへ入れず、要求本文やブラウザーのAuthorization/Cookieも引き継ぎません。Access用資格情報は固定OPへの送信時だけnginxが付けます。subrequestの応答上限16KiB、判定するJSON上限8KiB、接続/送信/読取りは各5秒、自動再送・結果キャッシュ・stale許可を無効にします。
 
 HTTP 200・application/json・JSON object、activeがbooleanであることを検証します。active=falseは401、trueならclient_id=登録client、sub=RP応答の不変sub、aud=固定resourceAudience、scopeにopenid、expが有限整数かつ現在秒より未来であることを要求します。主体・client・aud・scopeの不一致は403、期限切れは401です。不正JSON・未知status/HTML/3xx/通信失敗・必須項目の型不正は503です。例外でも許可せず、全条件成立時だけ204を返します。DB・親の無操作期限・ユーザー削除の確認はOPのIntrospectionが所有します。
 
@@ -198,7 +198,7 @@ Accessモードでは、起動前に中継を通してDiscoveryを取得し、is
 
 中継TLSの名前を検証し、必要なCAだけをRPのprovider_ca_filesへ渡します。システムの信頼ストアやDNSは変更しません。固定接続先設定と秘密の受渡し・設定検査は製品側の再現可能な手順にまとめます。プロセス引数・標準出力へ秘密値を出しません。
 
-ローカル隔離構成は架空資格情報を使います。実環境への適用前に、OP/保護対象の接続先、nginx/oauth2-proxyの版と設定差分、Accessの対象パス/ポリシー、秘密値の受渡し先、検証と戻す手順を具体化します。実鍵・Secrets登録・Access変更・配備は未実施です。管理入口の保護を維持します。
+ローカル隔離構成は架空資格情報を使います。実環境への適用前に、OP/保護対象の接続先、nginx/oauth2-proxyの版と設定差分、Accessの対象パス/ポリシー、秘密値の受渡し先、検証と戻す手順を具体化します。実鍵・Secrets登録・Access変更・デプロイは未実施です。管理入口の保護を維持します。
 
 番所・RP・nginxの認証経路と保護要求は通常URLログを抑止します。queryのcode/state、POST本文、Cookie、Authorization、Access値、ユーザーID、鍵、DBパラメーター、例外の生文字列を出しません。RPの標準ログもメール欄に対応付けたsubを漏らさない設定を検証します。認証HTMLはno-store/no-referrer・外部資産なしです。ブラウザー履歴やメモリーから完全に消去できるとは主張しません。
 
@@ -209,7 +209,7 @@ Accessモードでは、起動前に中継を通してDiscoveryを取得し、is
 - メールなしsub対応付け、Cookie制限・初回/複数タブ・再起動・遅い応答・結果不明の動作を実ブラウザーで確認する。追加UIは先にMock合意を得る。
 - 実nginxで全保護経路・upstreamの401・未知2xx・障害・直アクセス・ヘッダー偽造と秘密非露出を確認し、ID編集後の維持、削除/期限/確認不能の拒否、管理ログイン/CRUD回帰を確認する。
 
-架空OP・実nginx/njs・oauth2-proxyによる接続プローブの結果は設計に記載します。番所OPとの結合と実配備は別に確認し、文書の全品質検査で代用しません。Cloudflare Freeの既知の実行制限で止まる場合、KDFを弱めず未確認と影響を記録します。
+架空OP・実nginx/njs・oauth2-proxyによる接続プローブの結果は設計に記載します。番所OPとの結合と実際のデプロイは別に確認し、文書の全品質検査で代用しません。Cloudflare Freeの既知の実行制限で止まる場合、KDFを弱めず未確認と影響を記録します。
 
 
 <!-- links -->

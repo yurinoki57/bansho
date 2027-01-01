@@ -1,6 +1,6 @@
 # 一般ユーザー管理のローカル結合検証
 
-[管理仕様][spec]、[詳細契約][contract]と[開発・検証設計][development]に沿い、管理ログインから一般ユーザーの一覧・追加・編集・削除を実HTTP・ローカルD1で確認します。画面確認は[一連操作のGherkin][journey]を基準にします。検証したcommit・実行環境・コマンド・結果はPRへ残し、本書へ作業履歴を複製しません。
+[管理仕様][spec]、[詳細仕様][contract]と[開発・検証設計][development]に沿い、管理ログインから一般ユーザーの一覧・追加・編集・削除を実HTTP・ローカルD1で確認します。画面確認は[一連操作のGherkin][journey]を基準にします。検証したcommit・実行環境・コマンド・結果はPRへ残し、本書へ作業履歴を複製しません。
 
 ## 隔離環境の準備
 
@@ -55,16 +55,16 @@ PlaywrightのCLIまたはスクリプトと専用ヘッドレスブラウザー�
 | 未認証／一般ユーザー相当のCookieからの管理操作拒否 | 実HTTP確認とbackendの管理更新・ユーザー操作テスト。実一般セッションとの分離はOIDC結合検証でも確認する |
 | Origin不正、CSRF欠落・不一致、別セッション・使用済み・期限切れトークン | backendの実ハンドラー・D1テスト。UIを非表示にしたことだけを拒否の根拠にしない |
 | 同じ版の競合、対象消失、ID再利用先の保護、重複・並行重複 | backendのDomain・Application・HTTP・実D1テストとfrontend入口テスト。実2タブの競合も画面で確認する |
-| KDF／DB取得・確定途中の故障、rollback、確定後の応答消失 | backendの制御された故障注入テスト。実サービス障害や配備先D1の障害を再現したと扱わない |
+| KDF／DB取得・確定途中の故障、rollback、確定後の応答消失 | backendの制御された故障注入テスト。実サービス障害やデプロイ先D1の障害を再現したと扱わない |
 | 結果不明の非再送、現在値から成功を断定しないこと、一覧だけの再試行、古い応答・二重送信抑止 | frontendの実画面入口とAPI境界テスト。結果不明後の取得失敗再試行も対象とする |
 | 認証切れ・確認不能時の内容非表示とログイン案内 | frontend入口テストとbackendの期限・区分違い検査。自然な期限経過とは区別する |
 | migrationと既存管理状態の維持 | 新規ローカルDBへの適用とbackendの新旧DB migrationテスト |
 
-全自動テストの入口は`npm test`です。backendには`general-user-list`・`general-user-create`・`general-user-edit`・`general-user-delete`・`admin-action`等の検査があり、frontendには`user-list`・`user-create`・`user-edit`・`user-delete`・管理ログイン／セッションの入口検査があります。operationsの配備・復旧・開発起動テストも省略しません。詳細なケースとassertはテストコードを正本とし、本書へ列挙し直しません。
+全自動テストの入口は`npm test`です。backendには`general-user-list`・`general-user-create`・`general-user-edit`・`general-user-delete`・`admin-action`等の検査があり、frontendには`user-list`・`user-create`・`user-edit`・`user-delete`・管理ログイン／セッションの入口検査があります。operationsのデプロイ・復旧・開発起動テストも省略しません。詳細なケースとassertはテストコードに従い、本書へ列挙し直しません。
 
 ## 未実施と後続の境界
 
-- ローカル検証とdry-run buildは実配備・配備先D1・本番データ操作を含みません。Actionsでのデプロイ前CI、クラウド固有の実行予算・障害や性能の確認も代用しません。
+- ローカル検証とdry-run buildは実際のデプロイ・デプロイ先D1・本番データ操作を含みません。Actionsでのデプロイ前CI、クラウド固有の実行予算・障害や性能の確認も代用しません。
 - 一般ユーザーのログイン・保護対象連携の実一般セッション維持と削除後の拒否は[OIDC結合検証][oidc-integration]で確認します。
 - ログアウトは別の実装範囲です。管理ログインの維持をログアウト・失効の完了として扱いません。
 - 模擬したpersistedイベントの自動テストと、実ブラウザーがbfcacheを採用したことは別に記録します。ブラウザー全種や自然な期限経過を未実施なら明記します。
@@ -72,9 +72,9 @@ PlaywrightのCLIまたはスクリプトと専用ヘッドレスブラウザー�
 確認を終えたら自分が起動したサーバーと専用ブラウザーを終了します。検証用DB・一時的な認証状態・画像の所在と保持／削除を記録し、既存の開発用DB・共有プロキシには触れません。
 
 <!-- links -->
-[oidc-integration]: ./oidc-integration-verification.md
-[spec]: ./specs/admin-users.md
-[contract]: ./detail-specs/admin-users.md
-[development]: ./development.md
-[journey]: ./e2e/features/admin-users-journey.feature
+[oidc-integration]: oidc-integration-verification.md
+[spec]: ../specs/admin-users.md
+[contract]: ../detail-specs/admin-users.md
+[development]: ../development.md
+[journey]: ../e2e/features/admin-users-journey.feature
 <!-- /links -->

@@ -1,6 +1,6 @@
-# 管理認証の開発・検証設計
+# 開発環境とテスト手順
 
-バックエンドは[技術構成の選択記録][options]に従いTypeScript＋Honoを採用します。画面は[フロントエンドの選択記録][frontend-options]に従いReact＋Viteを採用し、[構成・設計][architecture]と[詳細契約][contract]を検証します。品質コマンドはルートのpackage.jsonを実行入口とします。配備と本番の操作は別途承認が必要です。利用者向けの確認条件は[管理ログイン仕様][spec]と[画面操作用Gherkin][features]を参照します。
+バックエンドは[技術構成の選択記録][options]に従いTypeScript＋Honoを採用します。画面は[フロントエンドの選択記録][frontend-options]に従いReact＋Viteを採用し、[構成・設計][architecture]と[詳細仕様][contract]を検証します。品質コマンドはルートのpackage.jsonを実行入口とします。デプロイと本番の操作は別途承認が必要です。利用者向けの確認条件は[管理ログイン仕様][spec]と[画面操作用Gherkin][features]を参照します。
 
 ## ツールと版
 
@@ -32,7 +32,7 @@
 | backend/src/domain/ | 入力値・管理ユーザー・期限の規則 |
 | backend/src/application/use_cases/ | 管理認証・一般認証・OIDC・一般ユーザー管理・保守のユースケース。[配置表と構成図][use-case-layout]の5分類へ分ける |
 | backend/src/application/ports/inbound/ | 操作単位の検証済み入力・結果 |
-| backend/src/application/ports/outbound/ | Repository・UnitOfWork・KDF・乱数・時刻の必要な契約 |
+| backend/src/application/ports/outbound/ | Repository・UnitOfWork・KDF・乱数・時刻の必要な仕様 |
 | backend/src/adapter/inbound/http/ | 経路ごとのDTO検証とHTTP変換、HTML応答 |
 | backend/src/adapter/inbound/cli/ | 対話入力・接続先選択・終了コード |
 | backend/src/adapter/outbound/ | D1 Binding・D1 REST・node:cryptoの実装 |
@@ -51,7 +51,7 @@ D1の確定は固定batchで行うため、UnitOfWorkのPortは操作の原子�
 
 ## 規約・lint・formatの役割と実行順
 
-書き方の方針は[共通開発ルール][rules]、機械検査はルートの.oxlintrc.json、整形は.prettierrc.jsonを正本とします。Oxlintの`curly: ["error", "all"]`で制御構文本体の波括弧省略を拒否し、PrettierでK&R配置・改行・インデントを整えます。Prettierだけでは省略された波括弧を追加しません。
+書き方の方針は[共通開発ルール][rules]、機械検査はルートの.oxlintrc.json、整形は.prettierrc.jsonを参照してください。Oxlintの`curly: ["error", "all"]`で制御構文本体の波括弧省略を拒否し、PrettierでK&R配置・改行・インデントを整えます。Prettierだけでは省略された波括弧を追加しません。
 
 従来の `no-unused-destructure-type-properties` はOxlint 1.99.0に対応ルールがありません。分割代入で取り出さないプロパティをインライン型に宣言していないか、レビューで確認します。
 
@@ -73,7 +73,7 @@ npm run format
 
 修正差分を確認し、波括弧追加と整形で処理順・条件・返り値を変えていないことを自己レビューします。品質検査では自動修正を行わず、違反があれば失敗として扱います。
 
-## コマンドの契約
+## 開発用コマンド
 
 次のルートコマンドをpackage.jsonに定義します。認証・画面機能は各機能の実装で追加し、検査環境のために仮の認証は提供しません。
 
@@ -85,14 +85,14 @@ npm run format
 | npm run lint | 双方の型情報を使うOxlintとscriptsのJavaScript。テスト・ルートの設定TypeScriptと波括弧省略禁止も検査 |
 | npm run typecheck | 双方のtsc --noEmit。生成Binding型を含む |
 | npm test | frontend・backend双方の全テスト。watchなし、対象0件を成功扱いしない |
-| npm run build | frontendのJS/CSSとWorkerのdry-run build。配備を行わない |
+| npm run build | frontendのJS/CSSとWorkerのdry-run build。デプロイを行わない |
 | npm run dev | Git外の開発用HTTPS Originを読み、loopback HTTPでWranglerを起動。remote Bindingを無効にする |
 | npm run db:migrate:local | ローカルD1へSQL migrationを適用 |
 | npm run admin:create -- --local | 同じローカルD1へ初回管理ユーザーを対話作成 |
 
 ## PR前のローカル品質検査
 
-PR作成前には、変更領域や文書のみの変更でも次の全手順を作業worktreeのルートで順に実行し、各終了コードと出力から成功を確認します。従来の品質Workflowと同じコマンド・順序を基準とし、Node.jsは.nvmrc（26.13.1）、依存はpackage-lock.jsonに固定します。従来のActions実行環境はubuntu-latestでしたが、ローカルでは実行基盤（ローカル／Actions）とNode.js・npm・workerdの版を結果に記録し、Actions上の実行とは区別します。私有端末のOSやホスト名・実パス等は公開可能なPRへ記載しません。
+PR作成前には、変更領域や文書のみの変更でも次の全手順を作業worktreeのルートで順に実行し、各終了コードと出力から成功を確認します。従来の品質Workflowと同じコマンド・順序を基準とし、Node.jsは.nvmrc（26.13.1）、依存はpackage-lock.jsonに固定します。従来のActions実行環境はubuntu-latestでしたが、ローカルでは実行基盤（ローカル／Actions）とNode.js・npm・workerdの版を結果に記録し、Actions上の実行とは区別します。作業端末のOSやホスト名・実パス等は公開可能なPRへ記載しません。
 
 ```sh
 npm ci
@@ -105,7 +105,7 @@ npm run build
 npm test
 ```
 
-`npm run typecheck`内でもtypegenを実行しますが、最初のtypegenは型情報を使うlintより前に生成Binding型を準備するために維持します。`npm test`はbackend・frontend双方の全テストとoperationsテストを実行します。buildはdry-runであり配備を行いません。検査へ本番のD1資格情報を渡しません。
+`npm run typecheck`内でもtypegenを実行しますが、最初のtypegenは型情報を使うlintより前に生成Binding型を準備するために維持します。`npm test`はbackend・frontend双方の全テストとoperationsテストを実行します。buildはdry-runでありデプロイを行いません。検査へ本番のD1資格情報を渡しません。
 
 レビュー中のコード更新でも、変更に関係する検査を現在のheadで再実行します。依存・検査設定・共通規約や最新mainの取り込み等、影響が領域をまたぐ場合は全検査を再実行します。PR本文またはコメントへ、検証対象commit、実行環境、コマンド、各結果、未実施と理由を記録します。未実施を成功扱いせず、必要な検査が失敗・未実施のままレビュー可能な完了状態にしません。
 
@@ -115,11 +115,11 @@ npm test
 
 PRの作成・再オープン・更新等、および通常のmainへのpushでは品質CIを自動起動しません。既存の自動品質Workflowは削除し、Actions全体のrepository設定は無効化しません。マージ判断ではローカル検査の対象commitと結果を確認し、起動しないCIを成功扱いにしません。必須ステータスチェックを設定するときも、起動しない品質チェックを必須にしないよう整合を確認し、PR経由など既存のブランチ保護を維持します。
 
-GitHub Actionsでの品質検査はデプロイ前に実施する方針です。デプロイActionを追加する際には、デプロイ対象と同一commitに対して上記と同等の固定環境・品質検査を行い、成功をデプロイの前提とします。現在デプロイActionは未実装であり、既存の配備コマンドによる確認と区別します。ローカル検査の成功だけで、デプロイ前CIや配備先の実環境確認も成功したとは扱いません。
+GitHub Actionsでの品質検査はデプロイ前に実施する方針です。デプロイActionを追加する際には、デプロイ対象と同一commitに対して上記と同等の固定環境・品質検査を行い、成功をデプロイの前提とします。現在デプロイActionは未実装であり、既存のデプロイコマンドによる確認と区別します。ローカル検査の成功だけで、デプロイ前CIやデプロイ先の実環境確認も成功したとは扱いません。
 
 ## 初回管理ユーザーの作成
 
-KDFはwrangler.jsoncのvars.PASSWORD_HASH_PROFILEでstandard-v1（既定）またはtest-light-v1を選びます。軽量値はloopbackのローカル隔離テスト・学習専用であり、架空資格情報を使います。devの待受けは127.0.0.1に固定します。開発用リバースプロキシ経由ではstandard-v1を使い、loopback限定の軽量設定を実ホスト名へ拡張しません。Originの検証は接続元IPの証明ではありません。CLIの--localも同じWrangler設定を読むため、作成と照合で設定を揃えます。設定変更後も既存アカウントを上書きせず、記録が一致しない場合は処理不能です。別のローカル保存先を明示して初期化・作成することで分離します。Cloudflare配備と--remote作成はstandard-v1を使います。
+KDFはwrangler.jsoncのvars.PASSWORD_HASH_PROFILEでstandard-v1（既定）またはtest-light-v1を選びます。軽量値はloopbackのローカル隔離テスト・学習専用であり、架空資格情報を使います。devの待受けは127.0.0.1に固定します。開発用リバースプロキシ経由ではstandard-v1を使い、loopback限定の軽量設定を実ホスト名へ拡張しません。Originの検証は接続元IPの証明ではありません。CLIの--localも同じWrangler設定を読むため、作成と照合で設定を揃えます。設定変更後も既存アカウントを上書きせず、記録が一致しない場合は処理不能です。別のローカル保存先を明示して初期化・作成することで分離します。Cloudflareデプロイと--remote作成はstandard-v1を使います。
 
 ローカルでは先に `npm run db:migrate:local`、次に `npm run admin:create -- --local` を実行します。IDとパスワード・確認入力を対話端末から受け、パスワードは表示しません。作成コマンドの終了コードは成功0、入力不正・キャンセル2、既存管理ユーザーあり3、保存失敗・結果確認不能1です。
 
@@ -139,7 +139,7 @@ HTMLはWorkerが管理境界を検証して返し、Viteのライブラリbuild�
 | D1実接続 | migrations、singletonと外部キー、batch rollback、同一要求の同時成功1件、別要求の5回目制限、成功リセット、期限切れと最終利用更新・削除の競合 |
 | 暗号Adapter | Nodeとworkerdのscrypt相互照合、同じsalt・入力の一致と不一致、改変・未知パラメーター拒否、ダミーKDFからの成功禁止、乱数の長さ・符号化・ハッシュ保存 |
 | 性能 | KDF単体・ログイン全体を通常・連続・並行で計測。壁時計・CPU・メモリーを区別し、測定不能は未測定と記録。結果と実行環境の制限からFree／Paid・実行予算を判断。KDF実行枠の排他と解放、混雑503、解除後の再試行も確認 |
-| frontend | 入力保持・パスワード消去・非表示復帰・フォーカス、多重送信防止、古い応答排除、契約外応答・通信失敗の変換、next固定、bfcache再表示時の確認 |
+| frontend | 入力保持・パスワード消去・非表示復帰・フォーカス、多重送信防止、古い応答排除、仕様外応答・通信失敗の変換、next固定、bfcache再表示時の確認 |
 | 結合 | CLI作成からログイン・共通枠・再アクセス・直接アクセス拒否、再起動後の保持、期限切れ、秘密情報の非露出、HTML別名と静的配信による迂回拒否 |
 | ブラウザー | 通常幅・320px、Tab/Enter/Space、目アイコン、各失敗・再試行、入力支援、成功・再アクセス。Gherkinに沿って確認 |
 
@@ -153,7 +153,7 @@ HTMLはWorkerが管理境界を検証して返し、Viteのライブラリbuild�
 
 開発Originの実値はGitへ保存しません。本チェックアウトのルートへ[接続設定の例][development-example]を`.development.local.json`としてコピーし、publicOriginを実際の正準HTTPS Originへ置き換え、権限を600にします。worktreeの起動処理はgit-common-dirから同じ設定を参照します。別の場所を使う場合はBANSHO_DEV_CONFIGへ設定ファイルのパスを明示します。設定が欠落・不正な場合、localhostへ黙って切り替えません。
 
-`npm run dev`は固定した公開OriginをPUBLIC_ORIGINとWranglerのlocal-upstreamへ渡し、Workerの要求URLをプロキシの外側のHTTPS Originに揃えます。Originヘッダー自体は変更せず、別Origin・CSRF不正は従来どおり拒否します。X-Forwarded-HostやX-Forwarded-Protoから期待Originを作りません。開発用設定をWorkerの秘密情報やCloudflare配備設定として使いません。rootのwrangler.jsoncのOriginはテストとdry-runの基準値であり、開発起動の実値は端末設定が所有します。
+`npm run dev`は固定した公開OriginをPUBLIC_ORIGINとWranglerのlocal-upstreamへ渡し、Workerの要求URLをプロキシの外側のHTTPS Originに揃えます。Originヘッダー自体は変更せず、別Origin・CSRF不正は従来どおり拒否します。X-Forwarded-HostやX-Forwarded-Protoから期待Originを作りません。開発用設定をWorkerの秘密情報やCloudflareデプロイ設定として使いません。rootのwrangler.jsoncのOriginはテストとdry-runの基準値であり、開発起動の実値は端末設定が所有します。
 
 プロキシ側は対象のserver_nameだけを受理し、画面とAPIを同じ上流へ転送します。例では`bansho.dev.example.com`を使用します。
 
@@ -194,13 +194,13 @@ npm run dev -- --persist-to /private/tmp/bansho-auth-verification
 
 故障注入・偽造Cookie・区分違い・期限境界・KDFの排他・保存のrollbackは自動テストで確認します。必要な状態を専用ローカルDBで作って画面を確認した場合は、自然な期限経過や実サービスの障害検証と区別して記録します。検証後は注入した故障を戻し、サーバーと検証用タブを閉じます。
 
-結果はPRへ、対象commit・Node/Workers版・保存先の分離・実行コマンド・各条件の結果・未確認の条件を記録します。通常・連続・並行の性能値はKDF単体とログイン全体、壁時計・CPU・メモリーを分け、測定数と環境を添えます。ローカルの応答時間から配備先のCPU使用量やFree／Paidの適合を推定しません。
+結果はPRへ、対象commit・Node/Workers版・保存先の分離・実行コマンド・各条件の結果・未確認の条件を記録します。通常・連続・並行の性能値はKDF単体とログイン全体、壁時計・CPU・メモリーを分け、測定数と環境を添えます。ローカルの応答時間からデプロイ先のCPU使用量やFree／Paidの適合を推定しません。
 
 ## 検証環境と実環境の区別
 
 ブラウザー側のHTTPSと設定Originを揃え、Secure Cookieを弱めない状態でブラウザー確認を行います。検証専用の証明書・架空データ・DBを使用し、本番の資格情報を流用しません。テストのD1はケースごとに分離し、CLI・サーバー再起動の保持確認だけが明示した共通の検証保存先を使います。
 
-ローカルworkerdは実D1サービスや配備先のCPU課金環境と完全に同じではありません。クラウドでのKDF予算、DBの競合・応答消失・復旧は、許可済みの独立した検証環境で確認する必要があります。利用可能な検証環境がない場合は未確認として報告し、本番配備を代わりに実行しません。
+ローカルworkerdは実D1サービスやデプロイ先のCPU課金環境と完全に同じではありません。クラウドでのKDF予算、DBの競合・応答消失・復旧は、許可済みの独立した検証環境で確認する必要があります。利用可能な検証環境がない場合は未確認として報告し、本番デプロイを代わりに実行しません。
 
 一般ユーザー管理の一連操作・再起動保持・失敗時の検証分担は[一般ユーザー管理の結合検証][users-verification]を参照してください。
 
@@ -218,11 +218,11 @@ npm run dev -- --persist-to /private/tmp/bansho-auth-verification
 
 <!-- links -->
 [use-case-layout]: ./architecture/use-case-layout.md
-[oidc-integration]: ./oidc-integration-verification.md
-[nginx-operations]: ./nginx-operations.md
-[nginx-verification]: ./nginx-auth-verification.md
-[rp-operations]: ./oidc-rp-operations.md
-[users-verification]: ./admin-users-verification.md
+[oidc-integration]: verification/oidc-integration-verification.md
+[nginx-operations]: operations/nginx-operations.md
+[nginx-verification]: verification/nginx-auth-verification.md
+[rp-operations]: operations/oidc-rp-operations.md
+[users-verification]: verification/admin-users-verification.md
 [development-example]: ../development.example.json
 [domain-design]: ./architecture/admin-auth-domain.md
 [rules]: ../AGENTS.md

@@ -34,7 +34,7 @@ flowchart LR
 
 この例では、直接のAPI要求もアプリ自身で検証できることと、失効時の判定を一か所で追えることを優先する。nginxは許可元とHostの制限・TLS終端・転送を担当し、利用者を示す外部ヘッダーを認証根拠にしない。直接のindex.htmlや汎用のファイル探索による別経路を残さない。内部healthは保護データを返さず、OPの稼働に依存させない。
 
-[一般ログイン契約][oidc]と[ログアウト契約][logout]のoauth2-proxy・nginx固有の処理は既存の検証構成に適用する。アプリAでは同じOPの単一client登録を使い、検証用RPとは環境を分ける。同一OPへの複数RPの同時登録やSSOは扱わない。
+[一般ログイン仕様][oidc]と[ログアウト仕様][logout]のoauth2-proxy・nginx固有の処理は既存の検証構成に適用する。アプリAでは同じOPの単一client登録を使い、検証用RPとは環境を分ける。同一OPへの複数RPの同時登録やSSOは扱わない。
 
 <!-- links -->
 [session]: ../detail-specs/rp-session.md
