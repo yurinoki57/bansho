@@ -70,6 +70,7 @@ const names = [
   "0020_browser_login.sql",
   "0021_rp_session.sql",
   "0022_app_registry.sql",
+  "0023_email.sql",
 ];
 async function schema(count) {
   const database = new DatabaseSync(":memory:");

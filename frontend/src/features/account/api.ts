@@ -1,5 +1,9 @@
 import { z } from "zod";
 export type Failure =
+  | "wrongCode"
+  | "invalidCode"
+  | "disabled"
+  | "rejected"
   | "invalid"
   | "expired"
   | "conflict"
@@ -8,6 +12,7 @@ export type Failure =
   | "network"
   | "unknown";
 export type Result =
+  | { kind: "pending" | "verified" }
   | { kind: "ended" }
   | { kind: "uncertain" }
   | { kind: "changed" }
@@ -54,7 +59,15 @@ export async function submit(
   } catch {
     return { kind: "unknown" };
   }
+  const sendEmail = path === "/account/email/send",
+    verifyEmail = path === "/account/email/verify";
   if (response.status === 200) {
+    if (sendEmail || verifyEmail) {
+      const kind = sendEmail ? "pending" : "verified";
+      return z.strictObject({ kind: z.literal(kind) }).safeParse(json).success
+        ? { kind }
+        : { kind: "unknown" };
+    }
     if (path === "/account/logout" || path === "/account/logout/status") {
       return z.strictObject({ kind: z.literal("ended") }).safeParse(json)
         .success
@@ -77,15 +90,31 @@ export async function submit(
     return { kind: "unknown" };
   }
   const code = parsed.data.error.code;
+  if (verifyEmail && response.status === 400 && code === "WRONG_CODE") {
+    return { kind: "wrongCode" };
+  }
+  if (verifyEmail && response.status === 410 && code === "INVALID_CODE") {
+    return { kind: "invalidCode" };
+  }
+  if (sendEmail && response.status === 502 && code === "EMAIL_REJECTED") {
+    return { kind: "rejected" };
+  }
   if (
-    path === "/account/password" &&
+    (sendEmail || verifyEmail) &&
+    response.status === 503 &&
+    code === "EMAIL_DISABLED"
+  ) {
+    return { kind: "disabled" };
+  }
+  if (
+    (sendEmail || path === "/account/password") &&
     response.status === 401 &&
     code === "INCORRECT_PASSWORD"
   ) {
     return { kind: "incorrect" };
   }
   if (
-    path === "/account/password" &&
+    (sendEmail || path === "/account/password") &&
     response.status === 429 &&
     code === "LOGIN_LIMITED"
   ) {

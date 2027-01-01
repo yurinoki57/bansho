@@ -1,3 +1,4 @@
+import emailMigration from "../migrations/0023_email.sql?raw";
 import individualMigration from "../migrations/0018_individual_logout.sql?raw";
 import standardLogoutMigration from "../migrations/0013_standard_logout_request.sql?raw";
 import adminLogoutMigration from "../migrations/0012_admin_logout.sql?raw";
@@ -10,7 +11,7 @@ import userMigration from "../migrations/0004_general_user.sql?raw";
 import sessionSchema from "../migrations/0006_general_session.sql?raw";
 import sharedMigration from "../migrations/0020_browser_login.sql?raw";
 import rpMigration from "../migrations/0021_rp_session.sql?raw";
-const browserMigration = sharedMigration + rpMigration;
+const browserMigration = sharedMigration + rpMigration + emailMigration;
 const generalSessionMigration = sessionSchema + browserMigration;
 import { z } from "zod";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -86,6 +87,9 @@ beforeEach(async () => {
 
     "general_session",
     "rp_session",
+    "pending_email",
+    "verified_email",
+    "email_dispatch",
     "browser_login",
     "general_user",
     "admin_action_token",

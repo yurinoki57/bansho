@@ -51,6 +51,10 @@ export function useAccount(reload: () => void): Controller {
       }
       pending.current = undefined;
       setBusy(false);
+      if (value.kind === "pending" || value.kind === "verified") {
+        reload();
+        return;
+      }
       if (value.kind === "saved") {
         window.history.replaceState(null, "", "/account");
       }

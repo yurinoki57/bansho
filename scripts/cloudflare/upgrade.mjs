@@ -49,6 +49,9 @@ async function stopped(
   }
   const state = await readWorker(config, get);
   verifyWorker(config, state, true, {
+    emailEnabled: state?.version?.resources?.bindings?.some(
+      (item) => item.name === "EMAIL_CODE_KEY",
+    ),
     oidcEnabled,
     logoutEnabled,
   });

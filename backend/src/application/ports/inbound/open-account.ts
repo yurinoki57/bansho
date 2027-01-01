@@ -4,6 +4,8 @@ export type AccountView =
       readonly userId: string;
       readonly version: number;
       readonly displayName: string;
+      readonly email: string;
+      readonly emailRequest: string;
     }
   | {
       readonly kind: "login";

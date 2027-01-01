@@ -22,6 +22,8 @@ export class OpenAccountUseCase implements OpenAccount {
             kind: "account",
             userId: account.userId,
             displayName: account.displayName,
+            email: account.email,
+            emailRequest: account.emailRequest,
             version: account.version,
           };
         }

@@ -9,6 +9,14 @@
 [spec]: ../specs/account.md
 [design]: ../architecture/account.md
 
+## メールアドレス
+
+GET /account/email は有効な本人だけに宛先と確認待ちの申請IDを渡す。ほかのアカウント画面は状態だけを受け取る。未登録は宛先・申請IDとも空、確認済みは申請IDが空。本人の版と画面パスに結び付けたCSRFを使い、同一OriginのJSONで version・csrfToken に加えて次の項目だけを送る。
+
+- POST /account/email/send は address と currentPassword を受ける。アドレスは254文字以内、ローカル部は半角英数字と記号（ハイフン、アンダースコア、プラス、ピリオド、パーセント、アポストロフィ）で64文字以内。先頭・末尾のピリオドと連続ピリオドは禁止する。ドメインはASCIIのDNS名で末尾は英字2文字以上。ドメインだけ小文字に変換する。受付時は200で kind が pending。パスワード不一致401、回数制限429、競合409、明示的な配信拒否502。
+- POST /account/email/verify は requestId（UUID v4）と code（先頭のゼロを含め半角数字8桁の文字列）を受ける。確定時は200で kind が verified。不一致400（WRONG_CODE）、無効な申請410（INVALID_CODE）。
+- 共通で入力不正400、失効401、証明不一致403、設定不備・障害503。配信結果が不明なら再送せずGETで再確認する。
+
 ## 表示名
 
 GET /account/profile の編集画面に版と操作別CSRFを渡す。一般Cookieを鍵とし固定の操作パスと版をHMAC-SHA256で結び付ける。POST /account/profile は同一OriginのJSON（displayName、version、csrfToken）だけを受理する。保存時点の一般Cookie・期限・本人の停止状態と版を同時に照合し、表示名と版だけを変更する。成功は200で保存後のdisplayNameを返す。入力不正400、失効401、証明不一致403、競合409、障害503。結果を確認できない場合は再送しない。

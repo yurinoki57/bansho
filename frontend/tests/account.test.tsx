@@ -96,3 +96,64 @@ it("does not accept an unconfirmed response as a logout receipt", async () => {
     vi.unstubAllGlobals();
   }
 });
+it("uses field help, clears credentials and posts only the displayed challenge", async () => {
+  const initial = {
+    section: "email" as const,
+    userId: "sample",
+    displayName: "例",
+    version: "1",
+    csrfToken: "A".repeat(43),
+    operationId: crypto.randomUUID(),
+    logoutToken: "A".repeat(43),
+  };
+  const reload = vi.fn();
+  const post = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ kind: "pending" }))
+    .mockResolvedValueOnce(
+      Response.json({ error: { code: "WRONG_CODE" } }, { status: 400 }),
+    );
+  try {
+    const first = render(<AccountPage initial={initial} reload={reload} />);
+    expect(
+      screen.getByRole("button", { name: "メールアドレスの説明" }),
+    ).toBeTruthy();
+    const email = "sample@example.test";
+    fireEvent.change(screen.getByLabelText("メールアドレス"), {
+      target: { value: email },
+    });
+    fireEvent.change(screen.getByLabelText("現在のパスワード"), {
+      target: { value: "fictional-user-flow-password" },
+    });
+    fireEvent.click(screen.getByText("確認コードを送信"));
+    await vi.waitFor(() => {
+      expect(reload).toHaveBeenCalledOnce();
+    });
+    expect(
+      screen.getByLabelText<HTMLInputElement>("現在のパスワード").value,
+    ).toBe("");
+    first.unmount();
+    const emailRequest = crypto.randomUUID();
+    render(
+      <AccountPage
+        initial={{ ...initial, email, emailRequest }}
+        reload={reload}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("確認コード（8桁）"), {
+      target: { value: "01234567" },
+    });
+    fireEvent.click(screen.getByText("登録を確定"));
+    expect(await screen.findByText(/コードが違います/u)).toBeTruthy();
+    expect(post.mock.calls[1]?.[1]?.body).toBe(
+      JSON.stringify({
+        requestId: emailRequest,
+        code: "01234567",
+        csrfToken: initial.csrfToken,
+        version: 1,
+      }),
+    );
+  } finally {
+    post.mockRestore();
+  }
+});

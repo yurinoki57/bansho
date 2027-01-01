@@ -45,6 +45,9 @@ if (root !== null) {
   root.removeAttribute("data-version");
   root.removeAttribute("data-logout-token");
   root.removeAttribute("data-user-id");
+  root.removeAttribute("data-email-status");
+  root.removeAttribute("data-email");
+  root.removeAttribute("data-email-request");
   root.removeAttribute("data-display-name");
   root.removeAttribute("data-state");
   const navigateUser = (path: string): void => {

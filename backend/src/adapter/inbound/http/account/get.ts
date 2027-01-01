@@ -32,14 +32,24 @@ export async function getAccount(
           "/account/logout/" + operationId,
           0,
         ),
+        emailStatus: view.emailRequest
+          ? "pending"
+          : view.email
+            ? "verified"
+            : "empty",
+        email: url.pathname === "/account/email" ? view.email : "",
+        emailRequest:
+          url.pathname === "/account/email" ? view.emailRequest : "",
         section:
-          url.pathname === "/account/security"
-            ? "security"
-            : url.pathname === "/account/security/password"
-              ? "password"
-              : url.pathname === "/account/profile"
-                ? "profile"
-                : "home",
+          url.pathname === "/account/email"
+            ? "email"
+            : url.pathname === "/account/security"
+              ? "security"
+              : url.pathname === "/account/security/password"
+                ? "password"
+                : url.pathname === "/account/profile"
+                  ? "profile"
+                  : "home",
         version: String(view.version),
         csrfToken: actionProof(
           cookies.sessionToken,

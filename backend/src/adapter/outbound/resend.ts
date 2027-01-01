@@ -1,0 +1,42 @@
+import type { EmailDelivery } from "../../application/ports/outbound/email";
+import { z } from "zod";
+export class ResendDelivery implements EmailDelivery {
+  constructor(
+    private readonly key: string,
+    private readonly from: string,
+  ) {}
+  async send(address: string, code: string): ReturnType<EmailDelivery["send"]> {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + this.key,
+        "Content-Type": "application/json",
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        from: this.from,
+        to: [address],
+        subject: "番所のメールアドレス確認",
+        text:
+          "確認コードは " +
+          code +
+          " です。10分以内に番所で入力してください。心当たりがない場合は、このメールを破棄してください。",
+      }),
+    });
+    if (
+      response.status >= 400 &&
+      response.status < 500 &&
+      response.status !== 408
+    ) {
+      return "rejected";
+    }
+    if (
+      response.status !== 200 ||
+      !z.object({ id: z.uuid() }).safeParse(await response.json()).success
+    ) {
+      return "unavailable";
+    }
+    return "pending";
+  }
+}

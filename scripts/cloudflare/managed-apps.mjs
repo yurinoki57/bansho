@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { tsImport } from "tsx/esm/api";
-import { readPrivateFile } from "../oidc/rp-config.mjs";
+import { readPrivateFile, parseJson } from "../oidc/rp-config.mjs";
 import { query, inspect } from "./d1.mjs";
 import { readWorker, verifyWorker } from "./worker.mjs";
 const registry = () =>
@@ -13,7 +13,7 @@ const registry = () =>
   );
 const select =
   "SELECT issuer,revision,entries FROM app_registry WHERE singleton=1";
-export async function managedSecrets(signingPath) {
+export async function managedSecrets(signingPath, emailPath) {
   const { JoseOidcSigningKeys } = await tsImport(
     "../../backend/src/adapter/outbound/crypto/oidc-signing-keys.ts",
     import.meta.url,
@@ -24,7 +24,21 @@ export async function managedSecrets(signingPath) {
   if (!(await JoseOidcSigningKeys.load(keys))) {
     throw new Error("Invalid signing keys");
   }
-  return { OIDC_CONFIG: "D1", OIDC_SIGNING_KEYS: keys };
+  const secrets = { OIDC_CONFIG: "D1", OIDC_SIGNING_KEYS: keys };
+  if (!emailPath) {
+    return secrets;
+  }
+  const { emailConfig } = await tsImport(
+    "../../backend/src/di/email.ts",
+    import.meta.url,
+  );
+  const email = emailConfig.safeParse(
+    parseJson(await readPrivateFile(emailPath, 4096)),
+  );
+  if (!email.success) {
+    throw new Error("Invalid email configuration");
+  }
+  return { ...secrets, ...email.data };
 }
 export async function verifyRegistry(config, run, managed, logout) {
   const rows = await query(run, select);

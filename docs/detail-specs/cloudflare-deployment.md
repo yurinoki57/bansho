@@ -2,6 +2,10 @@
 
 本書は[配備仕様][spec]を実現するための操作契約です。実環境変更を許可するものではありません。[構成・選択理由][architecture]と[管理認証契約][auth]を併せて参照します。
 
+## メール配信用の独立した私有入力
+
+--email-config は管理登録方式でのみ受け付ける。4096バイト以内のUTF-8 JSONに EMAIL_FROM（送信元アドレス）、RESEND_API_KEY（送信専用キー）、EMAIL_CODE_KEY（独立した乱数32バイトを小文字16進数64桁で表現）の3つだけを文字列で置く。OIDCと同じ一時秘密ファイルに含め、3つとも secret_text として照合する。復旧時は未完了の確認手続きと照合鍵の対応を確認し、鍵を交換した場合は再申請を必要とする。
+
 ## 私有入力と対象確認
 
 配備入力は所有者だけが読み書きできる私有JSONとし、schemaを厳密に検証します。環境名verification、account ID、account subdomain、Worker名、DB名・ID、固定HTTPS Origin、入口状態、運用状態を保持します。API token、パスワード、メールアドレス、Access Cookie・service tokenは含めません。Accessの本人許可対象とポリシーの実値は私有環境の正本が持ちます。
