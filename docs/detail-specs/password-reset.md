@@ -1,4 +1,4 @@
-# パスワード再設定のHTTP契約
+# パスワード再設定のHTTP仕様
 
 [画面仕様][spec]と[設計][design]に従う。固定Originの GET /password-reset は初期HTMLに csrfToken を設定し、専用の __Host-bansho_reset Cookie を発行する。Cookie は Path=/、Secure、HttpOnly、SameSite=Strict、最長900秒。期限判定はサーバーで行う。
 

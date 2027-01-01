@@ -7,7 +7,7 @@
 ```mermaid
 sequenceDiagram
     actor U as 同じブラウザー
-    participant A as アプリARP
+    participant A as アプリA（RP）
     participant OP as 番所
     participant H as アプリB RP（nginx経由）
     U->>A: アプリAを開く
@@ -36,7 +36,7 @@ sequenceDiagram
     H-->>U: 有効ならHのCookieを設定し元のページへ
 ```
 
-- 番所だけが一般セッションを管理する。管理者Cookieは使えない。通常の認可では[一般認証契約][auth]に従い、親が有効なら同じ主体と元の認証時刻を使う。別ブラウザー、Cookie欠落、親の失効・無操作期限・絶対期限、`prompt=login`、`max_age=0` または許容経過時間の超過では再入力を求める。`prompt=none` で本人確認が必要なら `login_required` を返す。
+- 番所だけが一般セッションを管理する。管理者Cookieは使えない。通常の認可では[一般認証仕様][auth]に従い、親が有効なら同じ主体と元の認証時刻を使う。別ブラウザー、Cookie欠落、親の失効・無操作期限・絶対期限、`prompt=login`、`max_age=0` または許容経過時間の超過では再入力を求める。`prompt=none` で本人確認が必要なら `login_required` を返す。
 - 各ホストが自分のCookieだけを発行する。Domainを指定せず、Secure・HttpOnly・Path=/・SameSite=Laxを使う。アプリBは不透明な独自IDを再発行し、秘密・トークン・verifierはサーバーで保持する。アプリAのCookieやコードを受け取らない。ログアウトで親が失効すると両RPの次のオンライン確認は失敗する。他ホストのCookieを直接消さない。
 - アプリBはブラウザーと結び付いた短命で一回限りの要求を作り、復帰先は検証済みの同一Origin内の閲覧経路だけを保存する。署名・issuer・aud・期限・nonceを検査し、Introspectionでactive、client_id、対象APIのaud、sub、scope、exp、token_typeを照合する。照合不能ならセッションを作らない。
 
@@ -110,8 +110,8 @@ TLS、上流への直接接続の禁止、秘密と復旧用の控えを確認�
 <!-- links -->
 [shared]: shared-session.md
 [revocation]: ./session-revocation.md
-[verified]: ../sso-verification.md
-[web-app]: ../rp-integration-verification.md
+[verified]: ../verification/sso-verification.md
+[web-app]: ../verification/rp-integration-verification.md
 [auth]: ../detail-specs/user-auth.md
 [registry]: multi-rp-registration.md
 <!-- /links -->

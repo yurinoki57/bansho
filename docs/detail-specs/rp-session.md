@@ -1,13 +1,13 @@
-# アプリARPのセッション判定案
+# アプリA（RP）のセッション判定案
 
-[責務分担][architecture]に従い、[一般ログイン契約][login]のOPと[ログアウト契約][logout]の第1者向けAPIを使う。以下はアプリAのサーバーが下す判断で、検証用oauth2-proxyの設定は適用しない。
+[責務分担][architecture]に従い、[一般ログイン仕様][login]のOPと[ログアウト仕様][logout]の第1者向けAPIを使う。以下はアプリAのサーバーが下す判断で、検証用oauth2-proxyの設定は適用しない。
 
 ## 開始と終了
 
 ```mermaid
 sequenceDiagram
   participant B as ブラウザー
-  participant R as アプリARP
+  participant R as アプリA（RP）
   participant O as 番所OP
   B->>R: ログイン開始
   R-->>B: 認可先へ転送（state、nonce、S256）

@@ -1,8 +1,8 @@
 # oauth2-proxyの設定と起動
 
-[OIDC連携契約][contract]に対応する標準RPを、公式配布物のdigestと固定設定で起動します。これはRPプロセスの入口です。既存nginxのreload、Secrets登録、実環境の配備は実行しません。
+[OIDC連携仕様][contract]に対応する標準RPを、公式配布物のdigestと固定設定で起動します。これはRPプロセスの入口です。既存nginxのreload、Secrets登録、実環境のデプロイは実行しません。
 
-## 私有設定
+## 非公開の設定
 
 設定JSONと秘密ファイルはGit作業ツリーの外へ置き、所有者だけが読める通常ファイル（0600）にします。symlink・未知フィールド・非正準HTTPS Origin・非loopbackの中継・秘密の再利用を拒否します。client secretとCookie secretはそれぞれ独立した32バイト乱数の正準Base64url 43文字だけで、末尾改行を付けません。CAは必要な検証用/接続先の証明書だけを渡します。
 
@@ -60,10 +60,10 @@ npm run test:oidc-rp -- --binary /absolute/path/to/oauth2-proxy --playwright /ab
 
 通常確認は直接Discovery/中継、ログイン→元ページ、UserInfo/JWKS、Cookie属性・再起動、署名/issuer/audience/nonce/PKCE/client/state/CSRFの拒否、並行タブ、callback再利用、Cookie改変・容量/要求数制限、metadataの拒否を行います。`--wait-csrf-expiry`はブラウザーのCSRF Cookieが実際に10分で消えるまで待ち、新しいOP認可要求から戻っても古いRP状態を受理しないことを確認します。出力は版・件数・真偽・Cookieバイト数だけで、値は保存しません。
 
-終了時は作成したFirefox、RP、Wrangler、TLSサーバーと私有ディレクトリだけを破棄します。実nginx、実Cloudflare Access、実D1、配備先CPU予算の確認をこの結果で代用しません。
+終了時は作成したFirefox、RP、Wrangler、TLSサーバーと所有者だけがアクセスできるディレクトリだけを破棄します。実nginx、実Cloudflare Access、実D1、デプロイ先CPU予算の確認をこの結果で代用しません。
 
 <!-- links -->
-[contract]: ./detail-specs/user-auth.md
-[retry]: ./architecture/oidc-rp-retry-proposal.md
-[lock]: ../scripts/oidc/oauth2-proxy.lock.json
-[probe]: ../scripts/oidc/integration-probe.mjs
+[contract]: ../detail-specs/user-auth.md
+[retry]: ../architecture/oidc-rp-retry-proposal.md
+[lock]: ../../scripts/oidc/oauth2-proxy.lock.json
+[probe]: ../../scripts/oidc/integration-probe.mjs

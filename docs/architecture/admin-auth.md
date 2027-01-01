@@ -1,6 +1,6 @@
 # 管理認証の構成・設計
 
-バックエンドのTypeScript＋Honoは[技術構成の選択記録][options]に従い採用します。画面構成は[フロントエンドの選択記録][frontend-options]に従いReact＋Viteを採用します。Free／Paidは未決定です。利用者向けの約束は[管理ログイン仕様][spec]を正本とし、本書は責務、信頼境界、選択理由と処理の仕組みを定義します。要求・保存・競合の契約は[詳細契約][contract]、検査方法は[開発・検証設計][development]を参照します。
+バックエンドのTypeScript＋Honoは[技術構成の選択記録][options]に従い採用します。画面構成は[フロントエンドの選択記録][frontend-options]に従いReact＋Viteを採用します。Free／Paidは未決定です。利用者向けの約束は[管理ログイン仕様][spec]に従い、本書は責務、信頼境界、選択理由と処理の仕組みを定義します。要求・保存・競合の仕様は[詳細仕様][contract]、検査方法は[開発・検証設計][development]を参照します。
 
 Domainのモデル・認証判断とSQLの確定条件の対応は、[Domain設計][domain-design]を参照します。
 
@@ -11,7 +11,7 @@ Domainのモデル・認証判断とSQLの確定条件の対応は、[Domain設�
 | 言語・実行 | TypeScript、Cloudflare WorkersのES modules形式。ブラウザーとWorkerの言語を揃えつつ、外部DTO・内部型は分離する |
 | HTTP | Hono。経路・Cookie・HTML応答の薄いAdapterに限定し、認証判断とSQLを置かない |
 | 画面 | React＋Vite。HonoがHTMLの入口と認証前状態の初期値を返し、Reactが表示・入力・状態を管理する。認証APIは同じOrigin。React SSR・hydrationとクライアントルーターは導入しない |
-| 保存 | Cloudflare D1。アカウント・要求・セッション・試行制限を同じDBに置く。WorkerのメモリーやKVを認証状態の正本にしない |
+| 保存 | Cloudflare D1。アカウント・要求・セッション・試行制限を同じDBに置く。WorkerのメモリーやKVを認証状態の判定に使わない |
 | パスワード | Workersのnode:cryptoによるscrypt。後述の用途別プリセットから選び、独自の暗号実装やWASM依存を増やさない |
 | 外部入出力 | ZodをHTTP・設定境界のみに使う。Application・Domainと画面表示へschemaや生のエラーを渡さない |
 | 開発 | Node.js、npm workspaces、Wrangler。ローカルはworkerdとローカルD1で実行し、ブラウザーからは同一Originへ接続する |
@@ -20,7 +20,7 @@ Honoは[Workers向けの起動方法][hono-workers]を提供します。Workers�
 
 ### 実行予算と採用条件
 
-[Workersの制限][cf-limits]にはFreeのCPU時間10msとメモリー128MBが示されています。今回のKDFとログイン要求全体の負荷は未実測であり、**Free／Paidは実測後に判断します**。測定項目と判断手順は[技術構成の比較案][options]に従います。実測前にPaidやCPU上限3000msを前提にしません。
+[Workersの制限][cf-limits]にはFreeのCPU時間10msとメモリー128MBが示されています。採用したKDFとログイン要求全体の負荷は未実測であり、**Free／Paidは実測後に判断します**。測定項目と判断手順は[技術構成の比較案][options]に従います。実測前にPaidやCPU上限3000msを前提にしません。
 
 KDF設定は数値を任意入力せず、次の固定プリセットを使います。未指定はstandard-v1、未知の名前は処理不能として拒否し、自動で軽量化しません。salt16バイト・導出32バイトは共通です。
 
@@ -29,22 +29,22 @@ KDF設定は数値を任意入力せず、次の固定プリセットを使い�
 | standard-v1 | 32768/8/3 | 64MiB | 通常運用。[OWASPの最低水準候補][owasp-password]の32MiB構成 |
 | test-light-v1 | 1024/8/1 | 4MiB | loopback接続のローカル隔離テスト・学習。架空資格情報専用 |
 
-軽量設定は推奨防御水準を満たす運用設定ではありません。HTTPでは固定PUBLIC_ORIGINと実要求Originが一致し、HTTPSのlocalhost・127.0.0.1・[::1]である場合だけ許可します。非loopbackへの設定、不明な設定ではDB/資産へ触れる前に503を返します。ローカル作成CLIは同じWrangler設定を読み、remote作成CLIとCloudflare配備設定はstandard-v1に固定します。Cloudflareの旧版に設定項目がなければ従来のstandard-v1として照合し、明示された軽量/未知のBindingは配備前に拒否します。
+軽量設定は推奨防御水準を満たす運用設定ではありません。HTTPでは固定PUBLIC_ORIGINと実要求Originが一致し、HTTPSのlocalhost・127.0.0.1・[::1]である場合だけ許可します。非loopbackへの設定、不明な設定ではDB/資産へ触れる前に503を返します。ローカル作成CLIは同じWrangler設定を読み、remote作成CLIとCloudflareデプロイ設定はstandard-v1に固定します。Cloudflareの旧版に設定項目がなければ従来のstandard-v1として照合し、明示された軽量/未知のBindingはデプロイ前に拒否します。
 
 ```mermaid
 flowchart LR
     Setting["用途別設定"] --> Guard["DI：名前・loopback・要求Originを検証"]
     Guard -->|許可したプリセット| Crypto["共通crypto Adapter：作成・照合"]
-    Remote["remote作成・Cloudflare配備"] -->|standard-v1固定| Crypto
+    Remote["remote作成・Cloudflareデプロイ"] -->|standard-v1固定| Crypto
     Record["記録のN/r/p"] -->|選択プリセットとの完全一致| Crypto
     Guard -->|不正| Reject["DB処理前に拒否"]
 ```
 
 パスワード記録は使用したN/r/pを保存し、選択中のプリセットと完全一致するものだけを照合します。未知の組合せや設定不一致は資格情報不一致へ落とさず処理不能とします。設定変更でDBを自動更新・削除せず、今回は複数プリセットの混在照合や自動rehashを導入しません。再作成が必要なら運用者が保存先を明示して別途実施します。既存の標準レコード形式は維持します。
 
-[Nodeのmaxmem契約][node-crypto]に合わせ余裕を取りますが、128MB内で全負荷が安全だと確認した事実ではありません。Adapterで同一isolate内のKDF実行を1件に制限し、待ち行列を作らず、混雑時は503を返します。これは性能保護であり、ID単位のDBの試行制限の代わりにはしません。
+[Nodeのmaxmem仕様][node-crypto]に合わせ余裕を取りますが、128MB内で全負荷が安全だと確認した事実ではありません。Adapterで同一isolate内のKDF実行を1件に制限し、待ち行列を作らず、混雑時は503を返します。これは性能保護であり、ID単位のDBの試行制限の代わりにはしません。
 
-実装時にworkerd上で通常・並行要求のCPU・メモリー・応答時間を測定します。基準を満たせなければパラメーターを黙って下げず、構成案を再検討します。実配備先での予算内動作は別の検証であり、ローカル計測だけで確認済みとはしません。
+実装時にworkerd上で通常・並行要求のCPU・メモリー・応答時間を測定します。基準を満たせなければパラメーターを黙って下げず、構成案を再検討します。実際のデプロイ先での予算内動作は別の検証であり、ローカル計測だけで確認済みとはしません。
 
 ## 構成と信頼境界
 
@@ -59,7 +59,7 @@ flowchart LR
         Adapter["Outbound Adapter：D1・crypto"] -.->|"実装"| Out
         Http --> View["HTML入口：Reactのマウント先・初期値"]
     end
-    Adapter -->|"Binding・パラメーター束縛SQL"| D1["D1：認証状態の正本"]
+    Adapter -->|"Binding・パラメーター束縛SQL"| D1["D1：認証状態の保存先"]
     Operator["運用者の管理端末"] --> CLI["CLI Adapter：対話入力"]
     CLI --> Create["共通の作成ユースケース"]
     Create --> Store["保存Port・ローカルBindingまたはD1 REST Adapter"]
@@ -193,7 +193,7 @@ erDiagram
 
 初回管理ユーザーは `singleton_slot = 1` のCHECKとPRIMARY KEYで1件に限定し、内部識別はUUID v4を使います。セッションは内部IDへ結び付け、一般ユーザーを同じ表へ混ぜません。要求・失敗・制限は存在しないIDにも適用するため、管理ユーザーへの外部キーを要求しません。
 
-AUTH_DECISIONはD1 batch内で共通の判断を各更新へ渡す作業表です。1トランザクション内で作成・結果取得・削除し、正常commit後に行を残しません。判断と複数更新を固定のbatchへ落とすために使用し、汎用の認証履歴や結果照会APIへ拡張しません。具体的な列制約・更新順・検証は[詳細契約][contract]に従います。
+AUTH_DECISIONはD1 batch内で共通の判断を各更新へ渡す作業表です。1トランザクション内で作成・結果取得・削除し、正常commit後に行を残しません。判断と複数更新を固定のbatchへ落とすために使用し、汎用の認証履歴や結果照会APIへ拡張しません。具体的な列制約・更新順・検証は[詳細仕様][contract]に従います。
 
 ## 脅威・限界と対策
 
@@ -207,13 +207,13 @@ AUTH_DECISIONはD1 batch内で共通の判断を各更新へ渡す作業表で�
 | DB障害・期限切れ | 確認不能なら拒否。期限切れ判定は掃除を待たない。障害を不一致へ変換せず、ログへ秘密情報を出さない |
 | XSS・古い画面 | HTMLエスケープ、外部JSのみ、CSP、no-store。サーバーは画面の表示状態を権限の根拠にしない |
 
-大量要求への入口制御・費用制限・監視と私有環境の配備設定は実環境へ適用する前に別途確認します。管理者1人の学習用構成という範囲を超える耐攻撃性を主張しません。
+大量要求への入口制御・費用制限・監視と利用者の環境のデプロイ設定は実環境へ適用する前に別途確認します。管理者1人の学習用構成という範囲を超える耐攻撃性を主張しません。
 
 ## Applicationの呼び出し境界
 
 管理認証のUseCaseと、管理セッションに対する更新要求を保護する`PrepareAdminActionUseCase`は`use_cases/admin-auth/`へ置きます。認証状態の清掃は`use_cases/maintenance/`です。ファイルごとの配置と図は[UseCaseの配置設計][use-case-layout]を参照します。
 
-UseCaseの公開業務メソッド・呼び出し元・共通処理の規則は[バックエンド開発ルール][backend-rules]を正本とします。HTTP・CLI・定期実行のInbound AdapterがInbound Portを介して操作を開始し、DIは生成・注入を担当します。UseCase間をInbound Portやコールバックで接続せず、共有する手順はApplicationのServiceクラスへ置きます。Serviceから別UseCaseへの呼び出しや、Inbound AdapterからServiceへの直接呼び出しも行いません。
+UseCaseの公開業務メソッド・呼び出し元・共通処理の規則は[バックエンド開発ルール][backend-rules]を参照してください。HTTP・CLI・定期実行のInbound AdapterがInbound Portを介して操作を開始し、DIは生成・注入を担当します。UseCase間をInbound Portやコールバックで接続せず、共有する手順はApplicationのServiceクラスへ置きます。Serviceから別UseCaseへの呼び出しや、Inbound AdapterからServiceへの直接呼び出しも行いません。
 
 Service化でも認証状態の分類、利用時刻更新、CSRFの事前確認と保存時の再検証・原子性は変更しません。一般ユーザーの取得・更新に関する境界は[一般ユーザー管理の設計][admin-users]も参照します。
 

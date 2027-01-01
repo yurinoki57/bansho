@@ -1,8 +1,8 @@
 # 一般認証・OIDC ProviderとRPの構成設計
 
-> OP/RP連携の構成設計です。番所を自作OP、oauth2-proxyをRPとして既存nginxへ接続します。追加の利用時確認はnjs、Access越しの通信はnginxの専用TLS中継を使います。隔離プローブの結果と、番所・実配備で未確認の事項を区別します。
+> OP/RP連携の構成設計です。番所を自作OP、oauth2-proxyをRPとして既存nginxへ接続します。追加の利用時確認はnjs、Access越しの通信はnginxの専用TLS中継を使います。隔離プローブの結果と、番所・実際のデプロイで未確認の事項を区別します。
 
-[利用者向け仕様][spec]を維持しながら、番所を[OpenID Connect Core][oidc]のOpenID Provider（OP）、保護対象側をRelying Party（RP）として接続する構成を使います。学習対象を標準の責務・要求・応答に対応付け、既存クライアントを使う相互運用検証で理解と実装を確かめます。要求・応答・保存・期限の正本は[詳細契約][contract]です。
+[利用者向け仕様][spec]を維持しながら、番所を[OpenID Connect Core][oidc]のOpenID Provider（OP）、保護対象側をRelying Party（RP）として接続する構成を使います。学習対象を標準の責務・要求・応答に対応付け、既存クライアントを使う相互運用検証で理解と実装を確かめます。要求・応答・保存・期限は[詳細仕様][contract]です。
 
 ## 学習する範囲と実装する責務
 
@@ -57,7 +57,7 @@ flowchart LR
 | validate_urlの流用 | refreshedセッションの検証で使われる分岐であり、現在のRefresh Tokenなし構成の各要求には適用されない。RFC 7662のPOST・client認証・activeのJSON判定を行う設定とも扱わない |
 | OPへのCloudflare Access通信 | nginxの専用TLS中継にAccessサービス資格情報を集約する。RPはAccessモードで接続先を固定設定する。実ポリシー・秘密登録は未実施 |
 
-架空OPと公式darwin-arm64配布物の隔離プローブでは、openid profile、oidc_email_claim=sub、S256、nonce検証有効、Refresh Tokenなしでログインと/oauth2/authの成功（202）を確認しました。OPを503へ切り替えた後も、cookie_refresh=1nsの/oauth2/authは202、OPへの追加要求は0件でした。これはメールなしの設定候補と、障害を即時反映しない制約の実行確認です。番所との相互運用・実nginx・実配備の成功を意味しません。配布物のSHA-256はe41acbcd4a3f6bc4b50a1b0d25ff3c63074675ee24e60c68cfede20805aa7f17で公式checksumとの一致を確認しています。
+架空OPと公式darwin-arm64配布物の隔離プローブでは、openid profile、oidc_email_claim=sub、S256、nonce検証有効、Refresh Tokenなしでログインと/oauth2/authの成功（202）を確認しました。OPを503へ切り替えた後も、cookie_refresh=1nsの/oauth2/authは202、OPへの追加要求は0件でした。これはメールなしの設定候補と、障害を即時反映しない制約の実行確認です。番所との相互運用・実nginx・実際のデプロイの成功を意味しません。配布物のSHA-256はe41acbcd4a3f6bc4b50a1b0d25ff3c63074675ee24e60c68cfede20805aa7f17で公式checksumとの一致を確認しています。
 
 ## 追加する利用時確認：nginx njs
 
@@ -203,21 +203,21 @@ erDiagram
     }
 ```
 
-図は概念モデルです。要求・CSRF・試行制限・トランザクション判断行、登録設定はD1（移行前はSecret）、認可要求・コード・token等はD1へ分け、詳細契約の確定境界を実装します。subには不変の一般ユーザー内部IDを使い、ログイン用IDやメールアドレスを主体の同一性に使いません。ID Tokenは署名された認証情報であり、RPが持つローカルセッションや、失効確認の正本ではありません。
+図は概念モデルです。要求・CSRF・試行制限・トランザクション判断行、登録設定はD1（移行前はSecret）、認可要求・コード・token等はD1へ分け、詳細仕様の確定境界を実装します。subには不変の一般ユーザー内部IDを使い、ログイン用IDやメールアドレスを主体の同一性に使いません。ID Tokenは署名された認証情報であり、RPが持つローカルセッションや、失効の判定に使う情報源ではありません。
 
 ## 実装境界と検証
 
 一般ユーザーの本人確認は`use_cases/general-auth/`、OIDC要求への対応は`use_cases/oidc/`へ配置します。一般ログイン成功後の認可要求再開を担う`ContinueOidcUseCase`はOIDC側です。ファイルごとの配置と図は[UseCaseの配置設計][use-case-layout]を参照します。分類は探索性を改善するもので、一般認証とOIDCの既存依存を完全に分離する変更ではありません。
 
-OPの登録client、claims、署名鍵、コード・token・一般セッションの保存と期限は[詳細契約][contract]に定義します。subには不変の内部IDを使います。RP Cookieが残っていても削除・親失効・期限切れ・確認不能を拒否する要求は変えません。OP側のIntrospection実装と、nginx側でその結果を適用する責務は分けます。
+OPの登録client、claims、署名鍵、コード・token・一般セッションの保存と期限は[詳細仕様][contract]に定義します。subには不変の内部IDを使います。RP Cookieが残っていても削除・親失効・期限切れ・確認不能を拒否する要求は変えません。OP側のIntrospection実装と、nginx側でその結果を適用する責務は分けます。
 
 HTTP/設定境界で値を検証し、Domainへframework・SQL・JOSEを持ち込みません。各UseCaseは単一操作で、共通のセッション/トークン確認をApplication Serviceへ置きます。UseCase間呼出しやInbound AdapterからのService直呼出しはしません。
 
 受け入れはoauth2-proxyと実nginxを使い、保護対象→標準ログイン→callback→token交換/署名検証→元ページへのアクセスを確認します。issuer・署名・audience・nonce・state・PKCE不整合、コードの再利用・並行交換、メールなしclaims、Cookie制限・再起動を含めます。追加のオンライン確認では削除・ID再利用・親失効・期限・OP/DB/ネットワーク障害を故障注入し、保護要求が通らないことを確認します。独自クライアントだけの成功で代用しません。
 
-ログインUIは画面仕様と過去の了承記録を基準とし、追加・変更する表示は製品コードより先に差分Mockで確認します。実配備の対象・設定差分・秘密の受渡し・戻す手順は具体化してから適用します。実環境変更やFree実行予算への適合は、ローカル相互運用とは別の確認です。
+ログインUIは画面仕様と過去の了承記録を基準とし、追加・変更する表示は製品コードより先に差分Mockで確認します。実際のデプロイの対象・設定差分・秘密の受渡し・戻す手順は具体化してから適用します。実環境変更やFree実行予算への適合は、ローカル相互運用とは別の確認です。
 
-njsによる接続処理とTLS中継・Accessモードの固定接続先設定を採用します。実配備で未確認の事項を残し、失効反映の猶予や障害時の許可へ仕様を変更しません。
+njsによる接続処理とTLS中継・Accessモードの固定接続先設定を採用します。実際のデプロイで未確認の事項を残し、失効反映の猶予や障害時の許可へ仕様を変更しません。
 
 <!-- links -->
 [logout]: ./logout.md

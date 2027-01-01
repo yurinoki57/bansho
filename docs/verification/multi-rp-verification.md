@@ -24,8 +24,8 @@
 
 <!-- links -->
 [sso]: sso-verification.md
-[logout]: specs/multi-rp-logout.md
-[grants]: specs/app-grants.md
-[revocation]: architecture/session-revocation.md
-[fixture]: ../backend/tests/multi-rp-fixture.ts
+[logout]: ../specs/multi-rp-logout.md
+[grants]: ../specs/app-grants.md
+[revocation]: ../architecture/session-revocation.md
+[fixture]: ../../backend/tests/multi-rp-fixture.ts
 <!-- /links -->

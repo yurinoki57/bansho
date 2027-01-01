@@ -1,10 +1,10 @@
-# 管理認証の詳細契約
+# 管理ユーザーのログイン仕様とAPI
 
 バックエンドは[技術構成の選択記録][options]に従いTypeScript＋Honoを採用します。画面は[フロントエンドの選択記録][frontend-options]に従いReact＋Viteを採用します。[管理ログイン仕様][spec]の振る舞いを、[構成・信頼境界][architecture]に沿って実現する要求・保存・拒否・障害の境界を定義します。
 
 ## 共通の要求検証
 
-- 配備時に `PUBLIC_ORIGIN` をHTTPSの単一Originとして設定する。説明用の例は `https://bansho.example.com`。HostやX-Forwarded-Hostから期待Originを組み立てない。
+- デプロイ時に `PUBLIC_ORIGIN` をHTTPSの単一Originとして設定する。説明用の例は `https://bansho.example.com`。HostやX-Forwarded-Hostから期待Originを組み立てない。
 - 管理HTML・APIは設定Originと要求URLのOriginが一致する場合だけ受理し、別ホストの入口から管理状態を取得・更新できないようにする。
 - POSTはOriginヘッダーを必須とし、URLとして正規化したscheme・host・実効portを設定値と完全一致で検証する。欠落・null・複数値・不正形式を拒否し、Refererへfallbackしない。
 - Sec-Fetch-Siteがある場合はsame-originだけを受理する。ヘッダー欠落でもOriginとCSRFを省かない。CORSの許可ヘッダーを返さず、cross-originのpreflightも拒否する。
@@ -48,7 +48,7 @@ Honoは外部のmodule scriptとCSSを参照するHTMLを返し、Reactはマウ
 - Reactの起動用scriptのnonce属性に同じ応答のスタイル用nonceを渡す。script-srcは変更しない。
 - HTMLには `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'nonce-{応答ごとの乱数}'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`、`Referrer-Policy: no-referrer`、`X-Content-Type-Options: nosniff` を返す。inline script・inline event handler・外部フォント・外部JSを使わない。
 - HTMLの動的値は属性・本文それぞれの文脈でエスケープし、ブラウザー側の案内はReactのテキストとして表示し、dangerouslySetInnerHTMLを使わない。HTML入口のマウント要素へdata-page、data-request-id、data-csrf-token、data-reasonの定義済み属性だけを渡す。起動時に値を検証してからReactのPropsへ渡す。CSRFと要求IDはメモリー内で扱い、URL・localStorage・sessionStorageへ保存しない。
-- Cookie属性は以下の表を正本とする。正式CookieのMax-Ageは発行時の43200秒で固定し、最終利用更新で再発行・延長しない。サーバー期限が常に優先する。
+- Cookie属性は以下の表を基準にする。正式CookieのMax-Ageは発行時の43200秒で固定し、最終利用更新で再発行・延長しない。サーバー期限が常に優先する。
 
 | 用途 | 名前 | 値・属性 |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Honoは外部のmodule scriptとCSSを参照するHTMLを返し、Reactはマウ
 
 ## 保存制約
 
-管理ユーザーのsingleton_slotはCHECKで1に固定し、内部IDと正規化IDはUNIQUEとする。管理セッションのadmin_idは内部IDへの外部キーとし、親が存在しなければ保存しない。各hashは長さ・小文字hex、時刻は非負整数、絶対期限は作成時刻+43200000、要求期限は作成時刻+600000をCHECKする。セッションの最終利用は作成以上・絶対期限未満とする。失敗行には(user_id_normalised, failed_at_ms)、要求にはbrowser_hashとexpires_at_ms、セッションには期限の索引を設ける。AUTH_DECISIONのoutcomeは契約の列挙値だけを許可する。マイグレーションとAdapterの入出力検証を両方用い、保存済みデータも型注釈だけで信頼しない。
+管理ユーザーのsingleton_slotはCHECKで1に固定し、内部IDと正規化IDはUNIQUEとする。管理セッションのadmin_idは内部IDへの外部キーとし、親が存在しなければ保存しない。各hashは長さ・小文字hex、時刻は非負整数、絶対期限は作成時刻+43200000、要求期限は作成時刻+600000をCHECKする。セッションの最終利用は作成以上・絶対期限未満とする。失敗行には(user_id_normalised, failed_at_ms)、要求にはbrowser_hashとexpires_at_ms、セッションには期限の索引を設ける。AUTH_DECISIONのoutcomeは仕様の列挙値だけを許可する。マイグレーションとAdapterの入出力検証を両方用い、保存済みデータも型注釈だけで信頼しない。
 
 ## 認証前要求の発行・消費
 
@@ -77,7 +77,7 @@ GETで有効な管理ログインを確認した場合は新しい要求を作�
 
 ## D1確定処理と競合
 
-Domainの入力・要求・試行制限・セッションの規則と保存側の条件は[Domain設計][domain-design]で対応づけます。事前取得は要求・制限・資格情報・DB時刻の検証済み値を返し、ApplicationがDomainで判定します。保存時の再検証・固定batchの順序と外部応答の契約は以下のとおり維持します。
+Domainの入力・要求・試行制限・セッションの規則と保存側の条件は[Domain設計][domain-design]で対応づけます。事前取得は要求・制限・資格情報・DB時刻の検証済み値を返し、ApplicationがDomainで判定します。保存時の再検証・固定batchの順序と外部応答の仕様は以下のとおり維持します。
 
 D1は[batch全体の原子性][d1-api]を利用します。Applicationは事前取得→KDF→確定Port呼び出しの順に進め、確定Portは次の固定batchを1回で送信します。対話的なBEGIN・外部KDF待ちをD1トランザクションの内部へ置きません。
 

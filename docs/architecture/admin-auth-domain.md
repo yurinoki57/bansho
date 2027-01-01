@@ -2,7 +2,7 @@
 
 本書は管理認証のDomainモデルと、保存時の再検証との関係を定義します。
 
-[管理ログイン仕様][spec]と[詳細契約][contract]の外部動作を維持して、実装済みの管理認証・認可の意味をDomainへ表現します。既存の[管理認証設計][architecture]を前提に、責務と技術の境界を具体化します。一般ユーザー機能・ログアウト・汎用権限・UI変更・配備は対象に含めません。
+[管理ログイン仕様][spec]と[詳細仕様][contract]の外部動作を維持して、実装済みの管理認証・認可の意味をDomainへ表現します。既存の[管理認証設計][architecture]を前提に、責務と技術の境界を具体化します。一般ユーザー機能・ログアウト・汎用権限・UI変更・デプロイは対象に含めません。
 
 ## 規則と所有先
 
@@ -114,7 +114,7 @@ sequenceDiagram
     end
 ```
 
-KDF処理不能の場合は候補判断・確定を行わず拒否します。DB障害・batch応答消失もunavailableとし、確定要求を自動再送しません。SQLとDomainのテスト上の一致を、配備先の稼働確認済みとは扱いません。
+KDF処理不能の場合は候補判断・確定を行わず拒否します。DB障害・batch応答消失もunavailableとし、確定要求を自動再送しません。SQLとDomainのテスト上の一致を、デプロイ先の稼働確認済みとは扱いません。
 
 ## セッション確認と管理アクセスの許可
 
@@ -209,27 +209,25 @@ erDiagram
 
 ## Portと保存形式
 
-- Inbound PortとHTTP・Cookieの外部契約は維持します。Application内部で値を生成し、Domainの結果を既存の結果種別へ変換します。
-- LoginUnitOfWork.inspectは現在Adapter内にある期限・制限の分類をApplicationで行えるよう、要求・アカウント・制限・DB時刻の取得契約へ変えます。SQL行・Portの取得値・Domainモデルは明示変換し、片方だけnull等の壊れた保存構造はunavailableにします。
+- Inbound PortとHTTP・Cookieの外部仕様は維持します。Application内部で値を生成し、Domainの結果を既存の結果種別へ変換します。
+- LoginUnitOfWork.inspectは現在Adapter内にある期限・制限の分類をApplicationで行えるよう、要求・アカウント・制限・DB時刻の取得仕様へ変えます。SQL行・Portの取得値・Domainモデルは明示変換し、片方だけnull等の壊れた保存構造はunavailableにします。
 - confirmは未消費・期限・最新制限・照合時の資格情報をDB内で再検証する操作として残します。Domainの候補判断は最新状態を上書きする指示にしません。
-- AdminSessionRepositoryは上記の成功証跡と復元値・拒否理由取得用の値を返す契約に変えます。AuthStateUnitOfWorkはDomainの期限方針を受け、SQLで最新状態を再評価します。
+- AdminSessionRepositoryは上記の成功証跡と復元値・拒否理由取得用の値を返す仕様に変えます。AuthStateUnitOfWorkはDomainの期限方針を受け、SQLで最新状態を再評価します。
 - 初回作成はLoginId・InputPassword・AdminAccountを使い、Hasherへ渡す生値と保存へ渡す資格情報を区別します。singleton制約とbootstrap operation IDの読取り確認は維持します。
 - 既存テーブル・Cookie・API・KDFプリセット・保存表現を変えず、データ移行は不要です。保存形式等を変更する場合は設計へ戻して確認します。
 
 ## 検証条件
 
-1. 現行の外部契約テストを保持し、値・モデル・ポリシーのDBなしテストを追加します。ID・入力パスワードの境界、期限直前／同時／直後、時刻逆行、5分窓の開閉、4回目／5回目、制限解除・成功時リセットを確認します。
+1. 現行の外部仕様テストを保持し、値・モデル・ポリシーのDBなしテストを追加します。ID・入力パスワードの境界、期限直前／同時／直後、時刻逆行、5分窓の開閉、4回目／5回目、制限解除・成功時リセットを確認します。
 2. ApplicationテストはFake Portで取得→Domain→KDF→確定の順、入力不正時の呼出し抑止、不存在IDのダミー照合、処理不能時の確定抑止、confirmed以外で生セッションを返さないことを確認します。
 3. D1 Adapterテストは同じ架空状態・固定時刻をDomainと実SQLへ与え、結果だけでなく失敗追加・制限時刻・要求消費・セッション数・lastUsedAt・絶対期限・削除対象を比較します。SQLのテスト時刻注入は現行セッションテストと同様のconstructor引数に限定し、HTTPの入力へ追加しません。
 4. 同じ要求の並行成功1件、別要求での並行5回目制限、KDF後の資格情報変更／消失・要求消費、保存途中失敗のrollback、commit後応答消失の再送禁止、掃除と利用更新の競合を既存テストと追加ケースで確認します。
 5. Domainのテストは純粋な関数・モデルへ直接入力し、DB・HTTP・暗号モジュールをimportしません。テスト実行基盤がworkerdでもDBなし検証であることは区別します。新しいテスト基盤や依存は導入しません。
-6. 対応するbackend規約・レビュー観点と既存設計・詳細契約の参照を実装に合わせます。[開発手順][development]の固定依存・全品質検査を実行し、frontend・backend・operations全テストをPRへ記録します。
+6. 対応するbackend規約・レビュー観点と既存設計・詳細仕様の参照を実装に合わせます。[開発手順][development]の固定依存・全品質検査を実行し、frontend・backend・operations全テストをPRへ記録します。
 
-DomainのDBなし検証はdomain/admin-auth.test.ts、Applicationの手配はtests/domain-application.test.ts、Domainと実SQLの比較はtests/domain-d1-parity.test.tsを中心に検査します。並行実行・rollback・応答消失と外部契約は既存の境界テストでも確認します。
+DomainのDBなし検証はdomain/admin-auth.test.ts、Applicationの手配はtests/domain-application.test.ts、Domainと実SQLの比較はtests/domain-d1-parity.test.tsを中心に検査します。並行実行・rollback・応答消失と外部仕様は既存の境界テストでも確認します。
 
 ## 管理セッション確認のService分離
-
-> 本人了承済みの設計です。
 
 共通処理を`application/services/admin-session-service.ts`の`AdminSessionService`へ置き、公開メソッドを`check`とします。入力はService自身が所有する`{ token: string | undefined }`、結果は`authenticated / not-authenticated / expired / unavailable`の判別可能なUnionとします。Inbound Portの型をServiceへ持ち込みません。
 
@@ -270,7 +268,7 @@ sequenceDiagram
 
 既存のDomain・保存Adapter・SQL・期限・利用時刻更新は変更しません。認証確認が成功した要求だけを許可し、確認不能を未認証や成功へ置き換えません。ログイン準備は認証済みならredirect、確認不能なら発行せず拒否、未認証・期限切れなら既存の認証前要求作成へ進みます。
 
-検証は既存のsession・domain-application・login-page・general-user-list・general-user-edit等のテストをService注入へ接続し直し、実HTTPとD1を通すテストも維持します。Serviceの結果4分類と公開UseCaseの変換、拒否時にログイン要求・一覧・対象取得が進まないこと、最終利用時刻・絶対期限の効果を確認します。リポジトリ所定の全品質検査と、DI・Adapterを含む呼び出し関係の再調査を行います。UI・API/CLI契約・DBスキーマ・配備は変更しません。
+検証は既存のsession・domain-application・login-page・general-user-list・general-user-edit等のテストをService注入へ接続し直し、実HTTPとD1を通すテストも維持します。Serviceの結果4分類と公開UseCaseの変換、拒否時にログイン要求・一覧・対象取得が進まないこと、最終利用時刻・絶対期限の効果を確認します。リポジトリ所定の全品質検査と、DI・Adapterを含む呼び出し関係の再調査を行います。UI・API/CLI仕様・DBスキーマ・デプロイは変更しません。
 
 <!-- links -->
 [spec]: ../specs/admin-login.md

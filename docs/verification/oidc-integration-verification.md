@@ -1,6 +1,6 @@
 # 一般ログインから保護対象までの結合検証
 
-[一般ログイン仕様][spec]・[OIDC詳細契約][contract]を、標準oauth2-proxy・実nginx/njs・番所OP・ローカルD1・Firefoxで照合します。画面の受入操作は[Gherkin][journey]、故障注入やDB状態・標準項目の境界は自動probeに分けます。実行commit・対象版・期待/実結果・未実施はPRへ記録します。
+[一般ログイン仕様][spec]・[OIDC詳細仕様][contract]を、標準oauth2-proxy・実nginx/njs・番所OP・ローカルD1・Firefoxで照合します。画面の受入操作は[Gherkin][journey]、故障注入やDB状態・標準項目の境界は自動probeに分けます。実行commit・対象版・期待/実結果・未実施はPRへ記録します。
 
 ## 隔離構成と再現
 
@@ -35,26 +35,26 @@ RPだけのprobe、固定応答によるnginx判定網羅、実OP/RP/保護対�
 | 管理認証・CRUD・schema/再起動 | 正規migration・既存対話CLI・実管理画面。一般Cookieでは管理API401、通常幅/320pxの追加/編集/削除、OP再起動とmigration再実行後の保持 |
 | 不正JSON・scope/主体/対象・未知status/timeout等の網羅 | 固定応答の実nginx 27ケースとoperationsテスト。これだけで実OP/D1の削除が動いたとは扱わない |
 
-OP固有の入力・保存原子性・期限境界は[Authorizationテスト][authorization-tests]、[Tokenテスト][token-tests]、[UserInfoテスト][userinfo-tests]、[Introspectionテスト][introspection-tests]、[一般ログインテスト][login-tests]を正本とします。独自クライアントだけの成功で標準RPとの接続を代用しません。
+OP固有の入力・保存原子性・期限境界は[Authorizationテスト][authorization-tests]、[Tokenテスト][token-tests]、[UserInfoテスト][userinfo-tests]、[Introspectionテスト][introspection-tests]、[一般ログインテスト][login-tests]を参照してください。独自クライアントだけの成功で標準RPとの接続を代用しません。
 
 ## 未実施と環境の境界
 
 - 実Cloudflare Accessのポリシー、既存nginxの全server/alias/別port、実upstreamへの外部到達制限は、この隔離構成では適用・変更しません。適用前の全体照合はnginx手順に従います。
-- ローカルworkerd/D1の成功をクラウドD1の性能・障害・Time Travelや配備先のCPU/メモリー予算の成功にしません。既知のFree制約は[検証運用][cloudflare]に従い分離し、KDF standard-v1を弱めず、プラン・利用枠を変更しません。
+- ローカルworkerd/D1の成功をクラウドD1の性能・障害・Time Travelやデプロイ先のCPU/メモリー予算の成功にしません。既知のFree制約は[検証運用][cloudflare]に従い分離し、KDF standard-v1を弱めず、プラン・利用枠を変更しません。
 - Firefoxの専用プロファイルだけに検証CAを渡し、ignoreHTTPSErrorsやシステム信頼ストア/DNSの変更を使いません。macOS arm64の検証をLinux配布物・他ブラウザーの実行結果と扱いません。
 - schema確認は正規migration・再実行・既存状態保持と自動回帰です。実DBの復旧や未承認のremote migrationを実行したとは扱いません。
 - 作成したプロセス・ブラウザー・一時ディレクトリだけを終了時に破棄します。通常URL・本文・例外全文・Cookie・資格情報・tokenを保存しません。出力は版・ケース数・固定分類・数値・真偽だけです。
 
 <!-- links -->
-[spec]: ./specs/user-login.md
-[contract]: ./detail-specs/user-auth.md
-[journey]: ./e2e/features/protected-resource.feature
-[rp]: ./oidc-rp-operations.md
-[nginx]: ./nginx-operations.md
-[development]: ./development.md
-[cloudflare]: ./cloudflare-verification.md
-[authorization-tests]: ../backend/tests/oidc-authorization.test.ts
-[token-tests]: ../backend/tests/oidc-token.test.ts
-[userinfo-tests]: ../backend/tests/oidc-userinfo.test.ts
-[introspection-tests]: ../backend/tests/oidc-introspection.test.ts
-[login-tests]: ../backend/tests/general-login.test.ts
+[spec]: ../specs/user-login.md
+[contract]: ../detail-specs/user-auth.md
+[journey]: ../e2e/features/protected-resource.feature
+[rp]: ../operations/oidc-rp-operations.md
+[nginx]: ../operations/nginx-operations.md
+[development]: ../development.md
+[cloudflare]: cloudflare-verification.md
+[authorization-tests]: ../../backend/tests/oidc-authorization.test.ts
+[token-tests]: ../../backend/tests/oidc-token.test.ts
+[userinfo-tests]: ../../backend/tests/oidc-userinfo.test.ts
+[introspection-tests]: ../../backend/tests/oidc-introspection.test.ts
+[login-tests]: ../../backend/tests/general-login.test.ts
