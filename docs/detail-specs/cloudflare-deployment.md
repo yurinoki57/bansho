@@ -11,7 +11,7 @@
 配備入力は所有者だけが読み書きできる私有JSONとし、schemaを厳密に検証します。環境名verification、account ID、account subdomain、Worker名、DB名・ID、固定HTTPS Origin、入口状態、運用状態を保持します。API token、パスワード、メールアドレス、Access Cookie・service tokenは含めません。Accessの本人許可対象とポリシーの実値は私有環境の正本が持ちます。
 
 - Originは`https://<worker-name>.<account-subdomain>.workers.dev`の完全一致とし、port・path・query・fragment・userinfo・任意ドメインを拒否する。
-- 設定したaccountと資格情報CLIが供給するaccountを照合する。APIでWorker・DBの一覧と詳細を確認し、別名・別ID・複数一致・予期しない既存資源では変更を止める。事前確認が書込み権限の実証ではないことを区別する。
+- 設定したaccountと環境変数で渡すaccountを照合する。APIでWorker・DBの一覧と詳細を確認し、別名・別ID・複数一致・予期しない既存資源では変更を止める。事前確認が書込み権限の実証ではないことを区別する。
 - 初回DB作成は名前と「未作成」を確認してから1回実行する。応答不明なら同じ対象を直接照合し、別名での作成や無条件再送を行わない。確定したDB IDを私有設定へ登録して次へ進む。
 - 実変更は操作名と明示した私有設定を必須にする。環境名省略・設定なし・localへのfallback・暗黙のaccount選択を禁止する。照合用の期待対象と認証先を同じ未検証入力だけから生成しない。
 - 生成Wrangler設定は製品テンプレートの許可項目だけから構成し、任意のcommand・entrypoint・Binding・route・secretを私有JSONから注入させない。生成物はGit外へ0600で保存し、entrypoint・assets・migrationsはレビュー済みリポジトリの絶対パスへ解決する。
@@ -22,7 +22,7 @@
 
 workers.dev入口は初回・停止時に無効、管理経路の本人限定Accessの確認後だけ有効にします。preview_urlsは常にfalseとし、独立したPreviewsやversion URLも作りません。[version URL][versions]は同じ資源へ到達しうるため、別環境とみなしません。routes・custom domain・Service Binding・自動配備は追加しません。
 
-資格情報は共通基盤のSOPS CLIから、deployまたはbootstrapの用途を選んで信頼済み子プロセスへ渡します。操作結果に含まれる実URL・識別子は私有記録に留め、tokenや復号内容は出力しません。build中にtokenを渡さず、無関係な環境変数の一括転送やshell評価を行いません。
+操作に応じてdeploy用またはbootstrap用の資格情報を選び、環境変数で信頼済みの子プロセスへ渡します。操作結果に含まれる実URL・識別子は私有記録に留め、tokenや復号内容は出力しません。build中にtokenを渡さず、無関係な環境変数の一括転送やshell評価を行いません。
 
 ## DB初期化と更新
 

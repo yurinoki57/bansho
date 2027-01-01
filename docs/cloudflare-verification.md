@@ -59,7 +59,7 @@ prepareLoginは測定とは別に最大21回のGETで独立した認証前要求
 
 本人の許可を得て、同じ検証Workerを一時的にKDF専用成果物へ切り替えます。D1・static assets・cronを接続せず、固定の架空パスワードとsaltで既存のKDF Adapterだけを呼びます。追加Workerや恒久的な診断APIを作りません。通常の配備入口から測定版を暗黙に選ぶこともありません。
 
-共通資格情報CLIのrun deployから、現在の通常版を明示して実行します。通常版と同じ資格情報のない品質検査を行い、D1の事前照合は測定版のBindingとは別の接続で行います。
+配備用の環境変数を設定して、現在の通常版を明示して実行します。通常版と同じ資格情報のない品質検査を行い、D1の事前照合は測定版のBindingとは別の接続で行います。
 
 ```sh
 node /path/to/bansho/scripts/cloudflare-measurement.mjs deploy --config /private/path/verification-open.json --expect-version NORMAL_VERSION_ID --output /private/path/kdf-deployed.json --access-confirmed

@@ -6,7 +6,7 @@
 
 [Time Travel][time-travel]は対応するD1で常時有効ですが、復旧可能な範囲は実DBとプランで確認します。Freeは過去7日、Paidは30日です。固定Wranglerの一般的なhelpに30日と表示されても、Freeの保持期間を30日と読み替えません。期間外・未取得・未確認のbookmarkでの復旧を保証しません。
 
-D1操作入口のinspectでaccount・DB名/ID・productionのD1・schemaを確認します。[配備操作][operations]のrender-configで固定Wrangler用の私有設定を生成し、共通資格情報CLIのrun deployから実行します。設定と出力はGit外の保護された場所へ置きます。
+D1操作入口のinspectでaccount・DB名/ID・productionのD1・schemaを確認します。[配備操作][operations]のrender-configで固定Wrangler用の私有設定を生成し、配備用の環境変数を設定して実行します。設定と出力はGit外の保護された場所へ置きます。
 
 ```sh
 node /path/to/bansho/node_modules/wrangler/bin/wrangler.js d1 time-travel info DB --config PRIVATE_WRANGLER_CONFIG --json
@@ -45,7 +45,7 @@ node /path/to/bansho/node_modules/wrangler/bin/wrangler.js d1 time-travel restor
 node /path/to/bansho/scripts/cloudflare-recovery.mjs clear-auth-state --config /private/path/verification-closed.json --expect-version STOPPED_VERSION_ID --output /private/path/recovery-result.json --writers-stopped
 ```
 
-共通資格情報CLIのrun deployから実行します。--writers-stoppedは運用者が既存処理・CLI等の停止を確認したことを表し、停止を自動実行するフラグではありません。ツールも実Workerの入口・保守状態・cronと期待版、DB名/ID・schemaを照合し、状態が変われば中止します。
+配備用の環境変数を設定して実行します。--writers-stoppedは運用者が既存処理・CLI等の停止を確認したことを表し、停止を自動実行するフラグではありません。ツールも実Workerの入口・保守状態・cronと期待版、DB名/ID・schemaを照合し、状態が変われば中止します。
 
 削除は[REST queryのbatch形式][rest-query]で1要求として送ります。いずれかの認証表に行がある場合は、同じDBへ削除と既存singletonの重複INSERTを1 batchで送り、実行時の一意制約失敗後に削除前の行が残ることを確認してから本削除に進みます。重複作成を成功させたり、アカウントを上書きしたりしません。SQL準備時の拒否だけで原子性を確認済みにせず、remoteでのrollbackを確認できなければ停止します。
 

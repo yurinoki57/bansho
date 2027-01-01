@@ -256,29 +256,39 @@ test("closed maintenance deployment can precede an upgrade without applying migr
   }
 });
 
-test("upgrades the stopped asset OP from 13 migrations only with the complete expected bindings", async () => {
+test("upgrades the stopped OP with logout enabled from 13 migrations only with the complete expected bindings", async () => {
   const f = await fixture(13),
-    asset = { ...options, oidcEnabled: true, logoutEnabled: true };
+    logoutOptions = { ...options, oidcEnabled: true, logoutEnabled: true };
   try {
-    await assert.rejects(() => prepareUpgrade(config, f.run, f.get, asset));
+    await assert.rejects(() =>
+      prepareUpgrade(config, f.run, f.get, logoutOptions),
+    );
     f.bindings.push(
       { name: "OIDC_CONFIG", type: "secret_text" },
       { name: "OIDC_SIGNING_KEYS", type: "secret_text" },
       { name: "OIDC_ENABLED", type: "plain_text", text: "true" },
     );
-    await assert.rejects(() => prepareUpgrade(config, f.run, f.get, asset));
+    await assert.rejects(() =>
+      prepareUpgrade(config, f.run, f.get, logoutOptions),
+    );
     f.bindings.push({
       name: "OIDC_LOGOUT_ENABLED",
       type: "plain_text",
       text: "true",
     });
     await assert.rejects(() => prepareUpgrade(config, f.run, f.get, options));
-    const baseline = await prepareUpgrade(config, f.run, f.get, asset);
+    const baseline = await prepareUpgrade(config, f.run, f.get, logoutOptions);
     assert.equal(baseline.pending, 11);
     await assert.rejects(() =>
       applyUpgrade(config, f.run, f.get, baseline, options),
     );
-    const result = await applyUpgrade(config, f.run, f.get, baseline, asset);
+    const result = await applyUpgrade(
+      config,
+      f.run,
+      f.get,
+      baseline,
+      logoutOptions,
+    );
     assert.equal(result.applied, 24);
     assert.equal(result.entryEnabled, false);
     assert.equal(result.accountPreserved, true);

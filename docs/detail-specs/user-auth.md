@@ -132,7 +132,7 @@ POST /oidc/introspect は[RFC 7662][introspection]のform-urlencoded、8KiBま�
 
 Introspectionのqueryパラメーター、重複token/token_type_hint、本文への別client認証方式の併記を400 invalid_requestで拒否します。POST以外は405・Allow: POST、不正clientは401 invalid_clientとBasicのWWW-Authenticate、確認不能は503 temporarily_unavailableです。成功・inactive・エラーともCache-Control: no-storeとPragma: no-cacheを返します。
 
-有効な場合は200 JSON {active:true, client_id, sub, aud, scope, exp, idle_expires_at, iat, token_type:"Bearer"} を返し、問い合わせ元がそのclient/対象へ許可されていることを確認します。expはAccess Tokenの絶対期限の整数秒で、idle_expires_atは同じDB判定で得た親の最終利用（通常照会では更新後、passiveでは更新なし）に4時間を加えたUnix秒（端数切り捨て）です。無効応答には含めません。Honomaと資産管理は両期限と既知のトークン期限の最短を上限とし、期限の欠落・不正・確認不能で延長しません。保護要求を判定するオンライン確認側はactive=trueだけでなくclient_id・aud・sub・scope・expも期待値と照合する必要があります。この処理はnginx njsの内部判定経路が担当します。結果はキャッシュせず、通常照会の成功時だけ親の利用を更新します。HTTP 200をそのままnginxの許可にしません。
+有効な場合は200 JSON {active:true, client_id, sub, aud, scope, exp, idle_expires_at, iat, token_type:"Bearer"} を返し、問い合わせ元がそのclient/対象へ許可されていることを確認します。expはAccess Tokenの絶対期限の整数秒で、idle_expires_atは同じDB判定で得た親の最終利用（通常照会では更新後、passiveでは更新なし）に4時間を加えたUnix秒（端数切り捨て）です。無効応答には含めません。各RPは両期限と既知のトークン期限の最短を上限とし、期限の欠落・不正・確認不能で延長しません。保護要求を判定するオンライン確認側はactive=trueだけでなくclient_id・aud・sub・scope・expも期待値と照合する必要があります。この処理はnginx njsの内部判定経路が担当します。結果はキャッシュせず、通常照会の成功時だけ親の利用を更新します。HTTP 200をそのままnginxの許可にしません。
 
 ## 時刻・保存と削除
 

@@ -1,13 +1,13 @@
-# 資産管理RPのセッション判定案
+# アプリARPのセッション判定案
 
-[責務分担][architecture]に従い、[一般ログイン契約][login]のOPと[ログアウト契約][logout]の第1者向けAPIを使う。以下は資産管理のサーバーが下す判断で、検証用oauth2-proxyの設定は適用しない。
+[責務分担][architecture]に従い、[一般ログイン契約][login]のOPと[ログアウト契約][logout]の第1者向けAPIを使う。以下はアプリAのサーバーが下す判断で、検証用oauth2-proxyの設定は適用しない。
 
 ## 開始と終了
 
 ```mermaid
 sequenceDiagram
   participant B as ブラウザー
-  participant R as 資産管理RP
+  participant R as アプリARP
   participant O as 番所OP
   B->>R: ログイン開始
   R-->>B: 認可先へ転送（state、nonce、S256）
@@ -60,7 +60,7 @@ sequenceDiagram
 | 正しい型で主体・client・対象・scopeが不一致 | 拒否。対象RP記録を無効にし、自動ログインで不一致を隠さない |
 | RP保存先障害、OPのclient認証失敗、通信断、想定外のHTTP応答、必須値欠落・型不正など判定不能 | 許可しない。過去の成功で代用せず、未認証と断定しない。回復後に現在状態を照会する |
 
-ID Tokenの期限はログイン検証に使う。RP記録の有効期限はAccess Tokenの絶対期限を超えず、更新用トークンは使わない。資産管理の通常のIntrospection成功は親の最終利用を更新するため、無操作中の定期照会でログインを延命しない。結果はキャッシュせず、処理開始前に対象RP記録が終了していないことも確認する。
+ID Tokenの期限はログイン検証に使う。RP記録の有効期限はAccess Tokenの絶対期限を超えず、更新用トークンは使わない。アプリAの通常のIntrospection成功は親の最終利用を更新するため、無操作中の定期照会でログインを延命しない。結果はキャッシュせず、処理開始前に対象RP記録が終了していないことも確認する。
 
 ## ログアウト結果と判定
 
@@ -78,7 +78,7 @@ ID Tokenの期限はログイン検証に使う。RP記録の有効期限はAcce
 終了中に発行された別のセッションや管理セッションを削除しない。OP終了後にRPの処理が残る間は同じブラウザーの新規開始・コールバックを保留する。OP単独終了や単なるトークン無効は、両側のログアウト完了を示さない。
 
 <!-- links -->
-[architecture]: ../architecture/asset-management-rp.md
+[architecture]: ../architecture/web-app-rp.md
 [login]: user-auth.md
 [logout]: logout.md
 <!-- /links -->

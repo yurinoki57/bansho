@@ -144,18 +144,18 @@ test("OIDC cannot be silently removed by deploying with legacy settings", async 
 });
 
 test("manifest registration matches independent RP settings including both callbacks", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "bansho-asset-registration-"));
+  const directory = await mkdtemp(join(tmpdir(), "bansho-rp-registration-"));
   try {
     const client = join(directory, "client.json");
     const keys = join(directory, "keys.json");
-    const asset = join(directory, "rp.json");
+    const rpSettingsFile = join(directory, "rp.json");
     const write = (path, value) =>
       writeFile(path, JSON.stringify(value), { mode: 0o600 });
-    const resourceOrigin = "https://assets.example.invalid";
+    const resourceOrigin = "https://rp-a.example.invalid";
     const rp = {
       issuer: config.publicOrigin,
-      clientId: "asset-client",
-      resourceAudience: "asset-api",
+      clientId: "rp-a",
+      resourceAudience: "rp-a-api",
       resourceOrigin,
       redirectUri: resourceOrigin + "/oauth2/callback",
       postLogoutRedirectUri: resourceOrigin + "/bansho/logout/callback",
@@ -165,7 +165,7 @@ test("manifest registration matches independent RP settings including both callb
     const firstFile = join(directory, "first.key"),
       manifest = join(directory, "manifest.json"),
       pairManifest = join(directory, "pair.json");
-    const firstEntry = { settingsFile: asset, secretFile: firstFile };
+    const firstEntry = { settingsFile: rpSettingsFile, secretFile: firstFile };
     await writeFile(firstFile, firstSecret, { mode: 0o600 });
     await write(manifest, { [rp.clientId]: firstEntry });
     const registration = {
@@ -183,7 +183,7 @@ test("manifest registration matches independent RP settings including both callb
       previousPublicJwks: [],
     });
     await write(client, registration);
-    await write(asset, rp);
+    await write(rpSettingsFile, rp);
     const load = () =>
       readOidcDeployment(
         config,
@@ -390,25 +390,25 @@ test("manifest registration matches independent RP settings including both callb
         undefined,
         field === "logoutEnabled" ? false : "different",
       ]) {
-        await write(asset, { ...rp, [field]: value });
+        await write(rpSettingsFile, { ...rp, [field]: value });
         await assert.rejects(load, /registration mismatch/);
       }
     }
-    await write(asset, { ...rp, extra: true });
+    await write(rpSettingsFile, { ...rp, extra: true });
     await assert.rejects(load);
     await writeFile(
-      asset,
+      rpSettingsFile,
       JSON.stringify(rp).replace("{", '{"logoutEnabled":true,'),
     );
     await assert.rejects(load, /Duplicate/);
-    await write(asset, rp);
+    await write(rpSettingsFile, rp);
     await write(client, { ...registration, postLogoutRedirectUris: undefined });
     await assert.rejects(load, /registration mismatch/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });
-function assetState(c = config, id = versionId) {
+function logoutWorkerState(c = config, id = versionId) {
   const current = oidcState(c, id);
   current.version.resources.bindings.push({
     name: "OIDC_LOGOUT_ENABLED",
@@ -417,27 +417,27 @@ function assetState(c = config, id = versionId) {
   });
   return current;
 }
-test("asset Worker requires exactly one enabled logout binding and no secret vars", () => {
+test("OIDC Worker with logout requires exactly one enabled logout binding and no secret vars", () => {
   const features = { oidcEnabled: true, logoutEnabled: true };
   const { vars } = workerWranglerConfig(config, features);
   assert.equal(vars.OIDC_LOGOUT_ENABLED, "true");
   assert.equal(vars.OIDC_CONFIG, undefined);
   assert.equal(vars.OIDC_SIGNING_KEYS, undefined);
-  verifyWorker(config, assetState(), true, features);
+  verifyWorker(config, logoutWorkerState(), true, features);
   assert.throws(() => verifyWorker(config, oidcState(), true, features));
   assert.throws(() =>
-    verifyWorker(config, assetState(), false, { oidcEnabled: true }),
+    verifyWorker(config, logoutWorkerState(), false, { oidcEnabled: true }),
   );
   for (const patch of [
     { text: "false" },
     { type: "secret_text" },
     { name: "OIDC_ENABLED" },
   ]) {
-    const current = assetState();
+    const current = logoutWorkerState();
     Object.assign(current.version.resources.bindings.at(-1), patch);
     assert.throws(() => verifyWorker(config, current, true, features));
   }
-  const duplicate = assetState();
+  const duplicate = logoutWorkerState();
   const bindings = duplicate.version.resources.bindings;
   bindings.push(bindings.at(-1));
   assert.throws(() => verifyWorker(config, duplicate, true, features));
@@ -452,7 +452,7 @@ test("replace a legacy registration and require explicit restoration from the ex
   let current = oidcState(config, oldId);
   const get = reader(() => current);
   const activate = await readyRun(() => {
-    current = assetState();
+    current = logoutWorkerState();
   });
   await deployWorker(config, activate.run, get, {
     ...options,

@@ -14,8 +14,8 @@
 - [アプリ利用権限の管理と移行][access]・[認証時の権限判定][authorization]
 - [複数アプリでの失効反映の設計][revocation]
 - [複数RPの登録・選択と単一登録からの移行設計][multi-rp]
-- [Honomaと資産管理のシングルサインオン設計][honoma-sso]・[実機検証][honoma-verified]
-- [資産管理と番所の責務分担][asset-rp]・[結合検証の記録][asset-verification]
+- [複数アプリのシングルサインオン設計][multi-app-sso]・[SSOの検証手順][sso-verified]
+- [Webアプリと番所の責務分担][web-rp]・[RP結合検証][rp-verification]・[利用権限と失効の検証][multi-check]
 - [管理ユーザーのログイン仕様][admin-spec]
 - [メールアドレスの登録][account-email]（配信設定が必要）
 - [パスワードを忘れたときの再設定][reset]（確認済みのメールアドレスが必要）
@@ -91,11 +91,12 @@ npm run dev
 [authorization]: docs/detail-specs/app-authorization.md
 [access]: docs/architecture/app-access.md
 [revocation]: docs/architecture/session-revocation.md
-[honoma-verified]: docs/honoma-sso-verification.md
-[honoma-sso]: docs/architecture/honoma-sso.md
+[sso-verified]: docs/sso-verification.md
+[multi-app-sso]: docs/architecture/multi-app-sso.md
 [multi-rp]: docs/architecture/multi-rp-registration.md
-[asset-verification]: docs/asset-management-verification.md
-[asset-rp]: docs/architecture/asset-management-rp.md
+[rp-verification]: docs/rp-integration-verification.md
+[multi-check]: docs/multi-rp-verification.md
+[web-rp]: docs/architecture/web-app-rp.md
 [individual]: docs/detail-specs/individual-logout.md
 [logout]: docs/detail-specs/logout.md
 [logout-verification]: docs/logout-verification.md

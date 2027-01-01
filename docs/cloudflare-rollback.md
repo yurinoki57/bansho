@@ -5,7 +5,7 @@
 ## 対象と正常版を確定する
 
 1. 同時に配備・Dashboard編集・DB変更を行わない。配備時の私有receiptと実画面の受け入れ確認結果から正常版を選ぶ。version IDだけを見て正常とみなさず、Git commit・確認時刻・利用できた導線を結び付ける。
-2. 共通資格情報CLIのrun deployから固定Wranglerの `deployments list --config PRIVATE_WRANGLER_CONFIG --json`、`versions view GOOD_VERSION_ID --config PRIVATE_WRANGLER_CONFIG --json` を実行する。候補は実際に配備した版とし、未配備のupload版・期限切れで取得できない版・所属不明の版は採用しない。省略による「直前の版」への自動選択は使わない。
+2. 配備用の環境変数を設定して固定Wranglerの `deployments list --config PRIVATE_WRANGLER_CONFIG --json`、`versions view GOOD_VERSION_ID --config PRIVATE_WRANGLER_CONFIG --json` を実行する。候補は実際に配備した版とし、未配備のupload版・期限切れで取得できない版・所属不明の版は採用しない。省略による「直前の版」への自動選択は使わない。
 3. 候補のDB Binding・PUBLIC_ORIGIN・互換設定・OPERATING_MODE、資産を含む版の内容とGit記録を照合する。管理API tokenや別サービスのBindingが含まれる版は対象にしない。通常運用できた版を選び、保守状態の版を正常版と取り違えない。
 4. 現在のDBをD1操作入口のinspectで確認する。候補と現在の `backend/migrations/` に差がないことを `git diff GOOD_COMMIT CURRENT_COMMIT -- backend/migrations` で確認し、候補が現在のschema・API・ブラウザー資産と互換であることをレビューする。差がある場合はこの手順では中止し、対応方針を別途合意する。
 
@@ -23,7 +23,7 @@ node /path/to/bansho/scripts/cloudflare-worker.mjs render-config --config /priva
 
 生成物は0600でGit外に保存し、既存ファイルを上書きしません。entrypoint・資産・DB等の構成は配備操作と同じ固定生成関数を使います。手書きでDBやaccountだけを書き換えた第二の設定正本を作りません。
 
-実施直前に停止版の稼働IDが記録と同じことを再確認し、固定Wranglerで候補IDを明示します。以下のWrangler操作には共通資格情報CLIのrun deployを使用します。PRIVATE_WRANGLER_CONFIGは上の閉鎖設定のパスです。
+実施直前に停止版の稼働IDが記録と同じことを再確認し、固定Wranglerで候補IDを明示します。以下のWrangler操作には配備用の環境変数を使用します。PRIVATE_WRANGLER_CONFIGは上の閉鎖設定のパスです。
 
 ```sh
 node /path/to/bansho/node_modules/wrangler/bin/wrangler.js rollback GOOD_VERSION_ID --config PRIVATE_WRANGLER_CONFIG --yes --message "verified-code-rollback"
