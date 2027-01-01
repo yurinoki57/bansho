@@ -110,7 +110,6 @@ export function AccountPage({ initial, reload }: Props): ReactElement {
       account
       accountActions={
         <LogoutButton
-          userId={initial.userId}
           busy={busy}
           confirm={() => {
             send("/account/logout", proof);
