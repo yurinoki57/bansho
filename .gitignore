@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+coverage/
+backend/src/worker-configuration.d.ts
+*.local
+
+.development.local.json

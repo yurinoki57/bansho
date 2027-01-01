@@ -1,0 +1,6 @@
+account_id       = "00000000000000000000000000000000"
+hostname         = "example-worker.example-account.workers.dev"
+worker_id        = "11111111111111111111111111111111"
+application_name = "Example Admin"
+policy_name      = "Example Owner"
+owner_email      = "owner@example.com"

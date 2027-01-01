@@ -1,0 +1,10 @@
+# Copy to imports.local.tf only for the initial adoption of existing resources.
+import {
+  to = cloudflare_zero_trust_access_policy.owner
+  id = "${var.account_id}/<POLICY_ID>"
+}
+
+import {
+  to = cloudflare_zero_trust_access_application.admin
+  id = "accounts/${var.account_id}/<APPLICATION_ID>"
+}
