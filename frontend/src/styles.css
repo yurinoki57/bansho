@@ -1083,7 +1083,7 @@ button.menu-group {
   gap: var(--ui-space-2);
 }
 
-.policy-help {
+.input-help {
   max-width: min(320px, calc(100vw - 32px));
   overflow-wrap: anywhere;
 }

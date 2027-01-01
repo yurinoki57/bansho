@@ -1,3 +1,5 @@
+import { userHelp } from "./user-help";
+import { HelpLabel } from "../../shared/HelpLabel";
 import { Message } from "../../shared/Message";
 import { Button, Input } from "@fluentui/react-components";
 import { useLayoutEffect, useRef } from "react";
@@ -134,9 +136,11 @@ export function UserEditForm({
           const issue = state.fields[field];
           return (
             <div className="field" key={field}>
-              <label htmlFor={id}>
-                {field === "userId" ? "ユーザーID" : "表示名"}
-              </label>
+              <HelpLabel
+                name={id}
+                label={field === "userId" ? "ユーザーID" : "表示名"}
+                help={userHelp[field]}
+              />
               <Input
                 input={{ ref: field === "userId" ? userId : displayName }}
                 id={id}
@@ -146,16 +150,12 @@ export function UserEditForm({
                 value={state.input[field]}
                 disabled={locked}
                 aria-invalid={!!issue || undefined}
-                aria-describedby={`${id}-help${issue ? ` ${id}-error` : ""}`}
+                aria-describedby={issue ? id + "-error" : undefined}
                 onChange={(e) => {
                   change(field, e.target.value);
                 }}
               />
-              <p className="field-help" id={`${id}-help`}>
-                {field === "userId"
-                  ? "3〜64文字の半角英数字・ハイフン・アンダースコア。保存後は小文字で表示します。"
-                  : "前後の空白除去後に1〜100文字（Unicodeコードポイント）。改行・タブは使用できません。"}
-              </p>
+
               {issue && (
                 <p className="field-error" id={`${id}-error`}>
                   {field === "userId" &&

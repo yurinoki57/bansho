@@ -208,3 +208,27 @@ it("補足説明をタッチで開き、外側の操作で閉じる", async () =
   });
   expect(screen.queryByRole("note")).toBeNull();
 });
+
+it("戻り先ごとに同じ説明を開けて入力欄とボタンを区別できる", async () => {
+  const user = userEvent.setup();
+  render(
+    <AppForm
+      target={app}
+      snapshot={{ revision: 2, apps: [app] }}
+      failed={false}
+      onConfirm={vi.fn()}
+      cancel={vi.fn()}
+    />,
+  );
+  for (const name of [
+    "ログイン後の戻り先（Redirect URI）",
+    "ログアウト後の戻り先",
+  ]) {
+    const field = screen.getByRole("textbox", { name });
+    const button = screen.getByRole("button", { name: name + "の説明" });
+    await user.pointer({ keys: "[TouchA]", target: button });
+    expect((await screen.findByRole("note")).textContent).toContain("1行に1件");
+    await user.pointer({ keys: "[TouchA]", target: field });
+    expect(screen.queryByRole("note")).toBeNull();
+  }
+});

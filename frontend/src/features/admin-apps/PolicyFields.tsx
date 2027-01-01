@@ -1,5 +1,6 @@
-import { InfoLabel, Input, Select } from "@fluentui/react-components";
-import { useRef, useEffect, useState, type ReactElement } from "react";
+import { HelpLabel } from "../../shared/HelpLabel";
+import { Input, Select } from "@fluentui/react-components";
+import { type ReactElement } from "react";
 import {
   durations,
   limits,
@@ -10,87 +11,6 @@ import {
   type PolicyErrors,
 } from "./policy";
 
-function HelpLabel({
-  name,
-  help,
-}: {
-  name: keyof Draft;
-  help: string;
-}): ReactElement {
-  const [mode, setMode] = useState<"closed" | "preview" | "pinned">("closed");
-  const timer = useRef<number | undefined>(undefined);
-  const stop = (): void => {
-    window.clearTimeout(timer.current);
-  };
-  useEffect(
-    () => (): void => {
-      window.clearTimeout(timer.current);
-    },
-    [],
-  );
-  const hide = (): void => {
-    stop();
-    if (mode !== "preview") {
-      return;
-    }
-    timer.current = window.setTimeout(() => {
-      setMode("closed");
-    }, 200);
-  };
-  return (
-    <InfoLabel
-      htmlFor={name}
-      info={{
-        children: help,
-        onMouseEnter: stop,
-        onMouseLeave: hide,
-        className: "policy-help",
-      }}
-      infoButton={{
-        "aria-label": "の説明",
-        onPointerEnter: (e) => {
-          if (e.pointerType === "mouse") {
-            stop();
-            setMode((current) => (current === "closed" ? "preview" : current));
-          }
-        },
-        onPointerLeave: (e) => {
-          if (
-            e.pointerType === "mouse" &&
-            !e.currentTarget.matches(":focus-visible")
-          ) {
-            hide();
-          }
-        },
-        onFocus: (e) => {
-          if (e.currentTarget.matches(":focus-visible")) {
-            setMode((current) => (current === "closed" ? "preview" : current));
-          }
-        },
-        onBlur: () => {
-          setMode("closed");
-        },
-        popover: {
-          open: mode !== "closed",
-          onOpenChange: (event, data) => {
-            stop();
-            setMode(
-              event.type === "click" && mode !== "pinned"
-                ? "pinned"
-                : data.open
-                  ? "preview"
-                  : "closed",
-            );
-          },
-
-          unstable_disableAutoFocus: true,
-        },
-      }}
-    >
-      {titles[name]}
-    </InfoLabel>
-  );
-}
 export function PolicyFields({
   draft,
   errors,
@@ -112,6 +32,7 @@ export function PolicyFields({
       <h2 id="policy-heading">セッションポリシー</h2>
       <HelpLabel
         name="browserContinuation"
+        label={titles.browserContinuation}
         help="有効なら番所での最後の本人操作から72時間以内は共有ログインで短期セッションを再発行できます。無効なら無操作4時間または開始から12時間で再ログインが必要です。自動照会では延長しません。アプリ独自の期限でさらに制限できます。"
       />
       <Select
@@ -137,7 +58,11 @@ export function PolicyFields({
         const input = draft[k];
         return (
           <div className="policy-setting" key={k}>
-            <HelpLabel name={k} help={ranges[k] + "。" + hints[k]} />
+            <HelpLabel
+              label={titles[k]}
+              name={k}
+              help={ranges[k] + "。" + hints[k]}
+            />
             <div className="policy-duration">
               <Input
                 id={k}

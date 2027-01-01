@@ -1,3 +1,4 @@
+import { HelpLabel } from "../../shared/HelpLabel";
 import { Button, Field, Input } from "@fluentui/react-components";
 import { useState, useRef, type ReactElement } from "react";
 import { nameValid } from "./api";
@@ -35,13 +36,26 @@ export function Profile({
         <Input readOnly value={userId} />
       </Field>
       <Field
-        label="表示名"
-        hint="1〜100文字で入力してください。"
+        label={{
+          htmlFor: "profile-name",
+          children: () => (
+            <HelpLabel
+              name="profile-name"
+              label="表示名"
+              help="1〜100文字で入力してください。"
+            />
+          ),
+        }}
         validationMessage={
-          invalid || rejected ? "表示名を確認してください。" : null
+          invalid
+            ? "1〜100文字で入力してください。"
+            : rejected
+              ? "表示名を確認してください。"
+              : null
         }
       >
         <Input
+          id="profile-name"
           input={{ ref }}
           value={value}
           disabled={busy}

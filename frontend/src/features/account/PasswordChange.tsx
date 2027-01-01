@@ -1,3 +1,4 @@
+import { HelpLabel } from "../../shared/HelpLabel";
 import { Button } from "@fluentui/react-components";
 import { useState, useRef, type ReactElement } from "react";
 import { PasswordInput } from "../../shared/PasswordInput";
@@ -58,7 +59,15 @@ export function PasswordChange({ busy, notice, submit }: Props): ReactElement {
           label = LABELS[i] ?? "";
         return (
           <div key={id}>
-            <label htmlFor={id}>{label}</label>
+            {i === 1 ? (
+              <HelpLabel
+                name={id}
+                label={label}
+                help="15〜128文字で入力してください。"
+              />
+            ) : (
+              <label htmlFor={id}>{label}</label>
+            )}
             <PasswordInput
               key={String(busy)}
               inputRef={ref}
@@ -67,24 +76,14 @@ export function PasswordChange({ busy, notice, submit }: Props): ReactElement {
               value={value}
               disabled={busy}
               invalid={error === i}
-              describedBy={
-                error === i
-                  ? "password-error"
-                  : i === 1
-                    ? "password-rule"
-                    : undefined
-              }
+              describedBy={error === i ? "password-error" : undefined}
               autoComplete={i === 0 ? "current-password" : "new-password"}
               onChange={(v) => {
                 set(v);
                 setError(-1);
               }}
             />
-            {i === 1 && (
-              <p className="muted" id="password-rule">
-                15〜128文字で入力してください。
-              </p>
-            )}
+
             {error === i && (
               <p className="field-error" role="alert" id="password-error">
                 {i === 2

@@ -566,3 +566,30 @@ it("fails closed when preparation stalls without exposing form content", async (
   expect(screen.queryByText("管理ユーザーでログイン中")).toBeNull();
   expect(ctx.post).not.toHaveBeenCalled();
 });
+
+it("補足を開閉しても入力とエラーの関連を保ち、追加を実行しない", async () => {
+  const { post } = setup();
+  await open();
+  const actor = userEvent.setup();
+  const input = screen.getByLabelText("ユーザーID");
+  await actor.type(input, "ab");
+  const help = screen.getByRole("button", { name: "ユーザーIDの説明" });
+  expect(screen.queryByRole("note")).toBeNull();
+  await actor.hover(screen.getByRole("button", { name: "表示名の説明" }));
+  expect((await screen.findByRole("note")).textContent).toContain("100文字");
+  await actor.hover(help);
+  const note = await screen.findByRole("note");
+  expect(note.textContent).toContain("小文字");
+  await actor.hover(note);
+  expect(screen.getByRole("note")).toBe(note);
+  await actor.click(help);
+  await actor.keyboard("{Escape}");
+  expect(screen.queryByRole("note")).toBeNull();
+  expect(input).toHaveProperty("value", "ab");
+  await actor.click(screen.getByRole("button", { name: "追加する" }));
+  expect(input.getAttribute("aria-describedby")).toBe("create-id-error");
+  expect(document.getElementById("create-id-error")?.textContent).toContain(
+    "3〜64文字",
+  );
+  expect(post).not.toHaveBeenCalled();
+});
