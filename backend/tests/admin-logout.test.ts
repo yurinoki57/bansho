@@ -1,3 +1,4 @@
+import resetMigration from "../migrations/0024_password_reset.sql?raw";
 import emailMigration from "../migrations/0023_email.sql?raw";
 import individualMigration from "../migrations/0018_individual_logout.sql?raw";
 import m13 from "../migrations/0013_standard_logout_request.sql?raw";
@@ -30,7 +31,8 @@ import m5 from "../migrations/0005_admin_user_mutation_decision.sql?raw";
 import sessionSchema from "../migrations/0006_general_session.sql?raw";
 import sharedMigration from "../migrations/0020_browser_login.sql?raw";
 import rpMigration from "../migrations/0021_rp_session.sql?raw";
-const browserMigration = sharedMigration + rpMigration + emailMigration;
+const browserMigration =
+  sharedMigration + rpMigration + emailMigration + resetMigration;
 const m6 = sessionSchema + browserMigration;
 import m7 from "../migrations/0007_general_login.sql?raw";
 import m8 from "../migrations/0008_oidc_authorization.sql?raw";
@@ -167,6 +169,7 @@ beforeEach(async () => {
     "general_login_limit",
     "general_session",
     "rp_session",
+    "password_reset",
     "pending_email",
     "verified_email",
     "email_dispatch",

@@ -1,3 +1,5 @@
+import { handleReset } from "./adapter/inbound/http/password-reset/handle";
+import { createReset } from "./di/password-reset";
 import { createManagedApps } from "./di/managed-apps";
 import { adminApps } from "./adapter/inbound/http/admin-apps";
 import { createEmail } from "./di/email";
@@ -154,6 +156,8 @@ app.use("*", async (context, next) => {
   const url = new URL(context.req.url),
     path = url.pathname;
   if (
+    path === "/password-reset" ||
+    path.startsWith("/password-reset/") ||
     path === "/account" ||
     path.startsWith("/account/") ||
     path === "/.well-known/openid-configuration" ||
@@ -362,6 +366,23 @@ app.all("/.well-known/openid-configuration", (context) =>
 app.all("/oidc/jwks", (context) =>
   getOidcJwks(context.req.raw, createOidcJwks(context.env)),
 );
+for (const route of [
+  "/password-reset",
+  "/password-reset/request",
+  "/password-reset/verify",
+  "/password-reset/complete",
+]) {
+  app.all(route, (c) =>
+    handleReset(
+      c.req.raw,
+      c.env.PUBLIC_ORIGIN,
+      createReset(c.env, c.get("passwordHashProfile")),
+      (delivery) => {
+        c.executionCtx.waitUntil(delivery);
+      },
+    ),
+  );
+}
 app.all("/account", (c) =>
   getAccount(c.req.raw, c.env.PUBLIC_ORIGIN, createOpenAccount(c.env.DB)),
 );

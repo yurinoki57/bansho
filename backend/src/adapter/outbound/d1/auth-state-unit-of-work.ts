@@ -26,6 +26,10 @@ export class D1AuthStateUnitOfWork implements AuthStateUnitOfWork {
     try {
       await this.db.batch([
         statement(
+          "DELETE FROM password_reset WHERE created_ms<=COALESCE(?,CAST(unixepoch('subsec')*1000 AS INTEGER))-?",
+          3600000,
+        ),
+        statement(
           "DELETE FROM pending_email WHERE expires_ms<=COALESCE(?,CAST(unixepoch('subsec')*1000 AS INTEGER))",
         ),
         statement(

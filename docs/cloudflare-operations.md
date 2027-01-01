@@ -65,6 +65,8 @@ migrateは入口無効・保守状態の設定を必須とし、未適用があ�
 
 配信を有効にする場合は、Resendで送信ドメインを確認して送信専用キーを用意します。Git外の所有者専用JSONを別に作成し、Worker CLIの --managed-apps と併せて --email-config に絶対パスを渡します。公開設定には入れません。初回有効化の前のinspectでは指定せず、有効化するdeploy以降のinspect・render-config・deployには必ず指定します。有効化済みの指定漏れはBinding照合で停止します。未設定の新規環境では送信できません。
 
+0024は再設定手続きと送信制限の表を追加します。0023から次節の手順で更新し、同じメール設定と管理登録を維持します。
+
 ## 既存アカウントを保持する更新migration
 
 初期化用migrateの既存アカウント拒否は維持します。既存DBの更新は専用のcloudflare-upgrade.mjsで分けます。先に既存WorkerをentryEnabled=false・maintenance・cronなしへ更新します。この閉鎖保守版だけは、完全適用前の既知schemaにも配備でき、DBへ触れず入口を閉じます。未知schemaの照合は省略しません。

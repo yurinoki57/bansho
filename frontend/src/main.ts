@@ -1,3 +1,4 @@
+import { ResetPage } from "./features/password-reset/ResetPage";
 import "./zod-config";
 import { createDOMRenderer } from "@fluentui/react-components";
 import { GeneralLogoutPage } from "./features/general-logout/GeneralLogoutPage";
@@ -55,6 +56,8 @@ if (root !== null) {
   };
   function view(initial: InitialPage | undefined): ReactElement {
     switch (initial?.page) {
+      case "password-reset":
+        return createElement(ResetPage, { csrfToken: initial.csrfToken });
       case "general-logout":
         return createElement(GeneralLogoutPage, {
           initial: {

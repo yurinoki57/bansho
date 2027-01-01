@@ -1,4 +1,5 @@
 export type HtmlEntry =
+  | { readonly page: "password-reset"; readonly csrfToken: string }
   | {
       readonly page: "account";
       readonly operationId: string;
@@ -98,6 +99,7 @@ export function htmlEntry(input: HtmlEntry, status = 200): Response {
         ? ` data-reason="${input.reason}"`
         : "";
   const generalAttributes =
+    input.page === "password-reset" ||
     input.page === "account" ||
     input.page === "account-login" ||
     input.page === "general-logout" ||

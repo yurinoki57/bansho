@@ -18,6 +18,7 @@
 - [資産管理と番所の責務分担][asset-rp]・[結合検証の記録][asset-verification]
 - [管理ユーザーのログイン仕様][admin-spec]
 - [メールアドレスの登録][account-email]（配信設定が必要）
+- [パスワードを忘れたときの再設定][reset]（確認済みのメールアドレスが必要）
 - [アカウント管理][account]・[構成と失効範囲][account-design]・[直接ログイン契約][account-api]
 - [一般ログインの仕様][user-login]・[OIDCの契約][user-auth]・[画面接続][user-login-ui]
 - [バックエンド技術構成の比較・選択記録][options]
@@ -124,3 +125,5 @@ npm run dev
 [connected-design]: ./docs/architecture/connected-apps.md
 <!-- /links -->
 [account-email]: docs/specs/email.md
+
+[reset]: docs/specs/password-reset.md
