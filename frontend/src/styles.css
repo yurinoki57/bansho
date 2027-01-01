@@ -1058,3 +1058,32 @@ button.menu-group {
     gap: var(--ui-space-2);
   }
 }
+
+.session-policy {
+  border-top: 1px solid var(--ui-border);
+  margin-top: var(--ui-space-6);
+  padding-top: var(--ui-space-4);
+}
+.session-policy h2 {
+  font-size: 18px;
+  margin: 0 0 var(--ui-space-4);
+}
+.session-policy,
+.policy-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-1);
+}
+.policy-setting {
+  margin-top: var(--ui-space-3);
+}
+.policy-duration {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  gap: var(--ui-space-2);
+}
+
+.policy-help {
+  max-width: min(320px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+}

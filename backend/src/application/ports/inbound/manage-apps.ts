@@ -1,5 +1,8 @@
 import type { Entry } from "../../../domain/app-registry";
 interface Fields {
+  browserContinuation?: boolean | null | undefined;
+  sessionPolicy?: Entry["client"]["sessionPolicy"] | null;
+  defaultMaxAge?: number | null | undefined;
   displayName: string;
   redirectUris: string[];
   postLogoutRedirectUris: string[];

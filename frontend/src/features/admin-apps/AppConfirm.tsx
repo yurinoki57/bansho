@@ -1,3 +1,4 @@
+import { describe, durations, titles } from "./policy";
 import { Button } from "@fluentui/react-components";
 import { useRef, useLayoutEffect, type ReactElement } from "react";
 import { Message } from "../../shared/Message";
@@ -62,9 +63,20 @@ export function AppConfirm({
           </>
         ) : (
           <>
+            {edit.method === "POST" && (
+              <Message intent="warning">
+                登録後、Client Secret
+                は一度だけ表示されます。利用権限は別途付与してください。
+              </Message>
+            )}
             {edit.method === "PATCH" && (
               <Message intent="warning">
-                保存すると、このアプリの既存のログイン連携が無効になります。戻り先を変更する場合はアプリ側の設定も合わせて更新してください。
+                保存すると、このアプリの既存のログイン連携が次の検証で無効になります。再連携が必要です。番所のログイン、他のアプリ、利用権限とSecretは維持されます。開いている画面は強制終了しません。
+                {(show(edit.target.redirectUris) !==
+                  show(edit.fields.redirectUris) ||
+                  show(edit.target.postLogoutRedirectUris) !==
+                    show(edit.fields.postLogoutRedirectUris)) &&
+                  "戻り先はアプリ側の設定も合わせて更新してください。"}
               </Message>
             )}
             {keys.map((k) =>
@@ -77,6 +89,18 @@ export function AppConfirm({
                 </div>
               ),
             )}
+            {(["browserContinuation", ...durations] as const).map((k) => {
+              const previous =
+                edit.method === "PATCH" ? describe(edit.target, k) : undefined;
+              const next = describe(edit.fields, k);
+              return previous === next ? null : (
+                <div key={k}>
+                  <strong>{titles[k]}</strong>
+                  {previous && <s>{previous}</s>}
+                  <p>{next}</p>
+                </div>
+              );
+            })}
           </>
         )}
         <div className="form-actions">

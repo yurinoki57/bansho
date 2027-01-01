@@ -13,13 +13,23 @@
 | PATCH /api/admin/apps/{clientId} | 対象の版、表示名、両方の戻り先配列 | 200。更新した登録 |
 | DELETE /api/admin/apps/{clientId} | 対象の版 | 204。本文なし |
 
-公開する登録項目はClient ID、Audience、表示名、オリジン、順序付きの両方の戻り先配列、版に限ります。Secretのハッシュは返しません。変更可能な項目以外の入力を拒否します。入力不正は400、未ログインは401、操作権限やCSRFの不備は403、対象なしは404、版・一意性・上限・操作IDの競合は409、登録を読み出せないときは503とします。通信断や成功応答の喪失を未実行と断定しません。同じ操作IDでの再実行もSecretの再送も行いません。
+公開する登録項目はClient ID、Audience、表示名、オリジン、順序付きの両方の戻り先配列、版と以下の追加項目に限ります。Secretのハッシュは返しません。変更可能な項目以外の入力を拒否します。入力不正は400、未ログインは401、操作権限やCSRFの不備は403、対象なしは404、版・一意性・上限・操作IDの競合は409、登録を読み出せないときは503とします。通信断や成功応答の喪失を未実行と断定しません。同じ操作IDでの再実行もSecretの再送も行いません。
+
+## 登録の追加項目
+
+GET・POST・PATCHの登録表現とPOST・PATCH入力に以下の任意項目を加えます。保存結果の照合は未設定・false・0を区別します。
+
+- `browserContinuation` は真偽値。未設定なら無効です。
+- `sessionPolicy` は整数秒の `idleSeconds`（1〜259200、必須）と `absoluteSeconds`（1〜31536000、任意）だけを持ちます。
+- `defaultMaxAge` は整数秒（0〜43200）。0は毎回認証し、要求の `max_age` が優先します。
+
+POSTでの省略は未設定です。PATCHでの省略は保持、上記3項目の明示的なnullは解除です。sessionPolicyは全体を置換します。保存と応答では未設定項目を省略します。型・範囲・未知のキーの違反は400です。
 
 ## 送受信と照合
 
-- 一覧の応答は `{revision, apps}`、登録は `{app, clientSecret}`、編集は `{app}` です。登録の公開項目は `clientId, resourceAudience, displayName, resourceOrigin, redirectUris, postLogoutRedirectUris, version` です。移行した登録は版0で開始します。
+- 一覧の応答は `{revision, apps}`、登録は `{app, clientSecret}`、編集は `{app}` です。登録の公開項目は `clientId, resourceAudience, displayName, resourceOrigin, redirectUris, postLogoutRedirectUris, version` と上記の任意項目です。移行した登録は版0で開始します。
 - 確認時に `GET /api/admin/app-action?method=PATCH&clientId=対象ID` のようにHTTPメソッドと対象を指定し、応答の `csrfToken` を `X-CSRF-Token` に付けます。POSTでは対象IDを空にします。管理セッションに結び付けた10分有効のトークンを確定時に消費します。
-- 更新のJSON本文は20,000バイトまでです。共通項目はUUIDの `operationId` と `expectedVersion` です。登録は一覧のrevision、編集・削除は対象のversionを送ります。登録・編集は表示名と両配列を送り、登録時だけオリジンも渡します。削除は共通項目だけです。
+- 更新のJSON本文は20,000バイトまでです。共通項目はUUIDの `operationId` と `expectedVersion` です。登録は一覧のrevision、編集・削除は対象のversionを送ります。登録・編集は表示名、両配列と必要な追加項目を送り、登録時だけオリジンも渡します。削除は共通項目だけです。
 - 401の `SESSION_EXPIRED` と `NOT_AUTHENTICATED` は管理共通処理に渡します。503の `AUTH_UNAVAILABLE` は認証確認不能、`REGISTRY_UNAVAILABLE` は登録情報取得不能、`RESULT_UNKNOWN` は確定結果不明です。送信後の通信断・不正応答も確定結果不明として扱います。
 
 ## 保存時の制約

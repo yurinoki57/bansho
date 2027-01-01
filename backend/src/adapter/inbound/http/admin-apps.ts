@@ -1,3 +1,4 @@
+import { sessionOptions } from "../../shared/session-options";
 import { z } from "zod";
 import type {
   ManageApps,
@@ -19,7 +20,15 @@ const fields = base.extend({
   redirectUris: z.array(z.string()),
   postLogoutRedirectUris: z.array(z.string()),
 });
-const create = fields.extend({ resourceOrigin: z.string() });
+const create = fields.extend({
+  resourceOrigin: z.string(),
+  ...sessionOptions.shape,
+});
+const patch = fields.extend({
+  browserContinuation: sessionOptions.shape.browserContinuation.nullable(),
+  sessionPolicy: sessionOptions.shape.sessionPolicy.nullable(),
+  defaultMaxAge: sessionOptions.shape.defaultMaxAge.nullable(),
+});
 function expose({ client, version }: Entry): object {
   const {
     clientId,
@@ -34,6 +43,9 @@ function expose({ client, version }: Entry): object {
     resourceOrigin,
     resourceAudience,
     version,
+    browserContinuation: client.browserContinuation,
+    sessionPolicy: client.sessionPolicy,
+    defaultMaxAge: client.defaultMaxAge,
     redirectUris: client.redirectUris ?? [client.redirectUri],
     postLogoutRedirectUris: postLogoutRedirectUris ?? [],
   };
@@ -63,7 +75,7 @@ export async function adminApps(
       }
     }
     if (method === "PATCH" && id) {
-      const v = fields.safeParse(body.value);
+      const v = patch.safeParse(body.value);
       if (v.success) {
         change = { method, clientId: id, ...v.data };
       }

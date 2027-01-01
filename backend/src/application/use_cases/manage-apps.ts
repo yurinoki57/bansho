@@ -75,7 +75,8 @@ export class ManageAppsUseCase implements ManageApps {
       if (rows.some((e) => e.client.displayName === displayName)) {
         return { kind: "conflict" };
       }
-      const base = existing?.client ?? {
+      const base: ClientInput = existing?.client ?? {
+        displayName,
         resourceAudience: id,
         clientId: id,
         clientSecretHash: secret?.hash ?? "",
@@ -83,6 +84,18 @@ export class ManageAppsUseCase implements ManageApps {
       };
       const client = {
         ...base,
+        browserContinuation:
+          change.browserContinuation === undefined
+            ? base.browserContinuation
+            : (change.browserContinuation ?? undefined),
+        sessionPolicy:
+          change.sessionPolicy === undefined
+            ? base.sessionPolicy
+            : (change.sessionPolicy ?? undefined),
+        defaultMaxAge:
+          change.defaultMaxAge === undefined
+            ? base.defaultMaxAge
+            : (change.defaultMaxAge ?? undefined),
         displayName,
         redirectUri: undefined,
         redirectUris,
@@ -91,6 +104,11 @@ export class ManageAppsUseCase implements ManageApps {
       if (
         existing &&
         existing.client.displayName === displayName &&
+        client.browserContinuation === base.browserContinuation &&
+        client.defaultMaxAge === base.defaultMaxAge &&
+        client.sessionPolicy?.idleSeconds === base.sessionPolicy?.idleSeconds &&
+        client.sessionPolicy?.absoluteSeconds ===
+          base.sessionPolicy?.absoluteSeconds &&
         JSON.stringify(
           existing.client.redirectUris ?? [existing.client.redirectUri],
         ) === JSON.stringify(redirectUris) &&

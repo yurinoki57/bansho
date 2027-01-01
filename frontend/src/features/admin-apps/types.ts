@@ -1,4 +1,5 @@
-export interface Fields {
+import type { Policy } from "./policy";
+export interface Fields extends Policy {
   displayName: string;
   resourceOrigin: string;
   redirectUris: string[];

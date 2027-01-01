@@ -1,3 +1,11 @@
+import { PolicyFields } from "./PolicyFields";
+import {
+  initialPolicy,
+  durations,
+  parsePolicy,
+  samePolicy,
+  type PolicyErrors,
+} from "./policy";
 import { Button, Field, Input, Textarea } from "@fluentui/react-components";
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { Message } from "../../shared/Message";
@@ -29,6 +37,8 @@ export function AppForm({
     redirectUris: target?.redirectUris.join("\n") ?? "",
     postLogoutRedirectUris: target?.postLogoutRedirectUris.join("\n") ?? "",
   });
+  const [draft, setDraft] = useState(() => initialPolicy(target));
+  const [policyErrors, setPolicyErrors] = useState<PolicyErrors>({});
   const [errors, report] = useState<Errors>({});
   const [unchanged, warn] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
@@ -42,7 +52,10 @@ export function AppForm({
       className="user-form registry-form"
       onSubmit={(event) => {
         event.preventDefault();
+        const { policy, errors: problems } = parsePolicy(draft);
+        setPolicyErrors(problems);
         const fields = {
+          ...policy,
           displayName: values.displayName.trim(),
           resourceOrigin: values.resourceOrigin.trim(),
           redirectUris: lines(values.redirectUris),
@@ -50,13 +63,15 @@ export function AppForm({
         };
         const issues = validate(fields, snapshot.apps, target);
         report(issues);
-        const first = keys.find((k) => issues[k]);
+        const first =
+          keys.find((k) => issues[k]) ?? durations.find((k) => problems[k]);
         if (first) {
           document.getElementById(first)?.focus();
           return;
         }
         if (
           target &&
+          samePolicy(target, fields) &&
           keys.every(
             (k) => JSON.stringify(target[k]) === JSON.stringify(fields[k]),
           )
@@ -139,6 +154,17 @@ export function AppForm({
           </Field>
         );
       })}
+      <PolicyFields
+        draft={draft}
+        errors={policyErrors}
+        update={(next) => {
+          setDraft(next);
+          warn(false);
+          if (Object.keys(policyErrors).length) {
+            setPolicyErrors(parsePolicy(next).errors);
+          }
+        }}
+      />
       <div className="form-actions">
         <Button type="button" onClick={cancel}>
           キャンセル

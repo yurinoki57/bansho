@@ -1,9 +1,18 @@
+import { limits, samePolicy } from "./policy";
 import { z } from "zod";
 import type { Snapshot, Edit, Issue, Outcome } from "./types";
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u);
 const url = z.url({ protocol: /^https$/u });
 const app = z
   .strictObject({
+    browserContinuation: z.boolean().optional(),
+    sessionPolicy: z
+      .strictObject({
+        idleSeconds: z.int().min(1).max(limits.idleSeconds),
+        absoluteSeconds: z.int().min(1).max(limits.absoluteSeconds).optional(),
+      })
+      .optional(),
+    defaultMaxAge: z.int().min(0).max(limits.defaultMaxAge).optional(),
     clientId: id,
     resourceAudience: id,
     resourceOrigin: url,
@@ -127,6 +136,14 @@ export async function write(
           ? change.fields
           : {
               displayName: change.fields.displayName,
+              ...(!samePolicy(change.fields, change.target)
+                ? {
+                    browserContinuation:
+                      change.fields.browserContinuation ?? null,
+                    sessionPolicy: change.fields.sessionPolicy ?? null,
+                    defaultMaxAge: change.fields.defaultMaxAge ?? null,
+                  }
+                : {}),
               redirectUris: change.fields.redirectUris,
               postLogoutRedirectUris: change.fields.postLogoutRedirectUris,
             };
@@ -159,6 +176,7 @@ export async function write(
           : z.strictObject({ app }).parse(data);
       const saved = result.app;
       if (
+        !samePolicy(saved, change.fields) ||
         saved.displayName !== change.fields.displayName ||
         saved.resourceOrigin !== change.fields.resourceOrigin ||
         JSON.stringify(saved.redirectUris) !==

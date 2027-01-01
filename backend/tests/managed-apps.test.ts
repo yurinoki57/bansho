@@ -82,12 +82,33 @@ it("既存連携を移し、登録と失効を対象ごとに確定する", asyn
       })
     ).status,
   ).toBe(400);
+  const options = {
+    browserContinuation: false,
+    sessionPolicy: { idleSeconds: 259200, absoluteSeconds: 31536000 },
+    defaultMaxAge: 0,
+  };
+  for (const invalid of [
+    { browserContinuation: null },
+    { browserContinuation: 1 },
+    { sessionPolicy: { absoluteSeconds: 1 } },
+    { sessionPolicy: { idleSeconds: 0 } },
+    { sessionPolicy: { idleSeconds: 259201 } },
+    { sessionPolicy: { idleSeconds: 1, absoluteSeconds: 31536001 } },
+    { sessionPolicy: { idleSeconds: 1, extra: true } },
+    { defaultMaxAge: 43201 },
+    { defaultMaxAge: 1.5 },
+  ]) {
+    expect(
+      (await write("POST", "", 1, { ...fields, resourceOrigin, ...invalid }))
+        .status,
+    ).toBe(400);
+  }
   const op = crypto.randomUUID();
   const created = await write(
     "POST",
     "",
     1,
-    { ...fields, resourceOrigin },
+    { ...fields, resourceOrigin, ...options },
     "POST",
     op,
   );
@@ -96,6 +117,13 @@ it("既存連携を移し、登録と失効を対象ごとに確定する", asyn
     app: { clientId: string; version: number };
     clientSecret: string;
   }>();
+  expect(app).toMatchObject(options);
+  const savedList = await (
+    await get()
+  ).json<{ apps: { clientId: string }[] }>();
+  expect(
+    savedList.apps.find((item) => item.clientId === app.clientId),
+  ).toMatchObject(options);
   expect(
     (await write("DELETE", app.clientId, app.version, {}, "DELETE", op)).status,
   ).toBe(409);
@@ -146,7 +174,39 @@ it("既存連携を移し、登録と失効を対象ごとに確定する", asyn
     active: false,
   });
   expect((await exchange(other, b)).status).toBe(200);
-  expect((await write("DELETE", app.clientId, app.version)).status).toBe(204);
+  const edit = async (
+    version: number,
+    changes: object,
+  ): Promise<{ version: number }> => {
+    const response = await write("PATCH", app.clientId, version, {
+      ...fields,
+      displayName: "別名",
+      ...changes,
+    });
+    expect(response.status).toBe(200);
+    return (await response.json<{ app: { version: number } }>()).app;
+  };
+  const retained = await edit(app.version, {});
+  expect(retained).toMatchObject(options);
+  const replacement = {
+    browserContinuation: true,
+    sessionPolicy: { idleSeconds: 1 },
+    defaultMaxAge: 43200,
+  };
+  const updated = await edit(retained.version, replacement);
+  expect(updated).toMatchObject(replacement);
+  expect(updated).not.toHaveProperty("sessionPolicy.absoluteSeconds");
+  const cleared = await edit(updated.version, {
+    browserContinuation: null,
+    sessionPolicy: null,
+    defaultMaxAge: null,
+  });
+  for (const key of Object.keys(options)) {
+    expect(cleared).not.toHaveProperty(key);
+  }
+  expect((await write("DELETE", app.clientId, cleared.version)).status).toBe(
+    204,
+  );
   expect((await start(actor)).status).not.toBe(302);
   expect((await write("DELETE", a.rp.clientId, 3)).status).toBe(204);
   expect((await write("DELETE", b.rp.clientId, 0)).status).toBe(204);
