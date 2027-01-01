@@ -6,13 +6,14 @@ export class ResendDelivery implements EmailDelivery {
     private readonly from: string,
   ) {}
   async send(address: string, code: string): ReturnType<EmailDelivery["send"]> {
+    // 現行のWorkersでは error は送信前に例外になる。転送先に認証情報を渡さず、3xxは結果不明とする。
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + this.key,
         "Content-Type": "application/json",
       },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         from: this.from,
