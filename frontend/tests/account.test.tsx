@@ -1,5 +1,11 @@
 import { expect, it, vi, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  within,
+} from "@testing-library/react";
 import { AccountPage } from "../src/features/account/AccountPage";
 import { readInitialPage } from "../src/bootstrap";
 afterEach(cleanup);
@@ -25,6 +31,56 @@ it("shows only this account, without admin actions or tabs", () => {
   ).toBe("/account/profile");
   fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
   expect(reload).toHaveBeenCalledTimes(1);
+});
+it("shows only the logout scope and sends the existing proof only on confirmation", async () => {
+  const operationId = "11111111-1111-4111-8111-111111111111",
+    logoutToken = "A".repeat(43);
+  const send = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ kind: "ended" }));
+  try {
+    render(
+      <AccountPage
+        initial={{
+          section: "home",
+          userId: "sample",
+          displayName: "例",
+          version: "1",
+          csrfToken: "B".repeat(43),
+          operationId,
+          logoutToken,
+        }}
+        reload={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "ログアウト" });
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", {
+      name: "ログアウトしますか？",
+      description: "このブラウザーの番所と連携アプリからログアウトします。",
+    });
+    expect(dialog.textContent).toBe(
+      "ログアウトしますか？このブラウザーの番所と連携アプリからログアウトします。キャンセルログアウト",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    const reopened = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(reopened).getByRole("button", { name: "ログアウト" }),
+    );
+    await screen.findByText("ログアウトしました");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      "/account/logout",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ operationId, csrfToken: logoutToken }),
+      }),
+    );
+  } finally {
+    send.mockRestore();
+  }
 });
 it("keeps the ID read only and reports invalid names before submitting", () => {
   render(

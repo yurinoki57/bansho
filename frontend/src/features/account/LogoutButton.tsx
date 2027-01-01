@@ -6,11 +6,10 @@ import {
 } from "@fluentui/react-components";
 import { useState, type ReactElement } from "react";
 interface Props {
-  readonly userId: string;
   readonly busy: boolean;
   readonly confirm: () => void;
 }
-export function LogoutButton({ userId, busy, confirm }: Props): ReactElement {
+export function LogoutButton({ busy, confirm }: Props): ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <div className="header-actions">
@@ -35,12 +34,7 @@ export function LogoutButton({ userId, busy, confirm }: Props): ReactElement {
         >
           <h2 id="logout-title">ログアウトしますか？</h2>
           <p id="logout-impact">
-            このブラウザーで {userId}{" "}
-            として同じログインを使う番所と連携アプリ（資産管理、Honoma
-            など）からログアウトします。
-          </p>
-          <p className="muted">
-            別の端末やブラウザー、管理コンソールのログインは維持されます。
+            このブラウザーの番所と連携アプリからログアウトします。
           </p>
           <div className="form-actions">
             <Button
