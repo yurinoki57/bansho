@@ -1,3 +1,4 @@
+import { HelpLabel } from "../../shared/HelpLabel";
 import { PolicyFields } from "./PolicyFields";
 import {
   initialPolicy,
@@ -124,13 +125,21 @@ export function AppForm({
         return (
           <Field
             key={key}
-            label={labels[key]}
-            validationMessage={errors[key] ?? null}
-            hint={
+            label={
               multiline
-                ? "同じオリジンの HTTPS URL を1行に1件入力してください。"
-                : null
+                ? {
+                    htmlFor: key,
+                    children: () => (
+                      <HelpLabel
+                        name={key}
+                        label={labels[key]}
+                        help="同じオリジンの HTTPS URL を1行に1件入力してください。"
+                      />
+                    ),
+                  }
+                : labels[key]
             }
+            validationMessage={errors[key] ?? null}
           >
             {multiline ? (
               <Textarea

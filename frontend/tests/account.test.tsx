@@ -46,7 +46,8 @@ it("keeps the ID read only and reports invalid names before submitting", () => {
   );
   fireEvent.change(screen.getByLabelText("表示名"), { target: { value: " " } });
   fireEvent.click(screen.getByText("保存"));
-  expect(screen.getByText("表示名を確認してください。")).toBeTruthy();
+  expect(screen.getByText("1〜100文字で入力してください。")).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByLabelText("表示名"));
 });
 it("requires matching new passwords before submitting", () => {
   render(

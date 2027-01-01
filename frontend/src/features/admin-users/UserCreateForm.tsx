@@ -1,3 +1,5 @@
+import { userHelp } from "./user-help";
+import { HelpLabel } from "../../shared/HelpLabel";
 import { Message } from "../../shared/Message";
 import { Button, Input } from "@fluentui/react-components";
 import { useLayoutEffect, useRef } from "react";
@@ -81,7 +83,11 @@ export function UserCreateForm({
         }}
       >
         <div className="field">
-          <label htmlFor="create-id">ユーザーID</label>
+          <HelpLabel
+            name="create-id"
+            label="ユーザーID"
+            help={userHelp.userId}
+          />
           <Input
             id="create-id"
             input={{ ref: userId }}
@@ -92,14 +98,14 @@ export function UserCreateForm({
             value={state.userId}
             disabled={locked}
             aria-invalid={!!state.fields.userId || undefined}
-            aria-describedby={`create-id-help${state.fields.userId ? " create-id-error" : ""}`}
+            aria-describedby={
+              state.fields.userId ? "create-id-error" : undefined
+            }
             onChange={(event) => {
               change("userId", event.target.value);
             }}
           />
-          <p id="create-id-help" className="field-help">
-            3〜64文字の半角英数字・ハイフン・アンダースコア。保存後は小文字で表示します。
-          </p>
+
           {state.fields.userId && (
             <p id="create-id-error" className="field-error">
               {fieldError("userId")}
@@ -107,7 +113,11 @@ export function UserCreateForm({
           )}
         </div>
         <div className="field">
-          <label htmlFor="create-name">表示名</label>
+          <HelpLabel
+            name="create-name"
+            label="表示名"
+            help={userHelp.displayName}
+          />
           <Input
             id="create-name"
             input={{ ref: displayName }}
@@ -116,14 +126,14 @@ export function UserCreateForm({
             value={state.displayName}
             disabled={locked}
             aria-invalid={!!state.fields.displayName || undefined}
-            aria-describedby={`create-name-help${state.fields.displayName ? " create-name-error" : ""}`}
+            aria-describedby={
+              state.fields.displayName ? "create-name-error" : undefined
+            }
             onChange={(event) => {
               change("displayName", event.target.value);
             }}
           />
-          <p id="create-name-help" className="field-help">
-            前後の空白除去後に1〜100文字（Unicodeコードポイント）。改行・タブは使用できません。
-          </p>
+
           {state.fields.displayName && (
             <p id="create-name-error" className="field-error">
               {fieldError("displayName")}
@@ -131,7 +141,11 @@ export function UserCreateForm({
           )}
         </div>
         <div className="field">
-          <label htmlFor="create-password">初期パスワード</label>
+          <HelpLabel
+            name="create-password"
+            label="初期パスワード"
+            help={userHelp.password}
+          />
           <PasswordInput
             key={state.secretRevision}
             inputRef={password}
@@ -141,14 +155,14 @@ export function UserCreateForm({
             disabled={locked}
             invalid={!!state.fields.password}
             autoComplete="new-password"
-            describedBy={`create-password-help${state.fields.password ? " create-password-error" : ""}`}
+            describedBy={
+              state.fields.password ? "create-password-error" : undefined
+            }
             onChange={(value) => {
               change("password", value);
             }}
           />
-          <p id="create-password-help" className="field-help">
-            15〜128文字（Unicodeコードポイント）。空白は入力どおりに保持します。改行・タブは使用できません。
-          </p>
+
           {state.fields.password && (
             <p id="create-password-error" className="field-error">
               {fieldError("password")}
